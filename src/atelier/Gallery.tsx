@@ -12,6 +12,7 @@ export const works = [
   "spencer-lynch",
   "pensionable",
   "jack-crump",
+  "astro",
 ].map((slug) => PORTFOLIO.find((p) => p.slug === slug)!);
 export type GalleryMode = "pending" | "live" | "flat";
 
