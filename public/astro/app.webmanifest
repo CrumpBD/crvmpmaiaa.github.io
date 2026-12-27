@@ -1,0 +1,55 @@
+{
+  "id": "/astro/",
+  "name": "Astro Ascendant",
+  "short_name": "Astro Ascendant",
+  "description": "A daily reading, a live star map, your birth chart and astrocartography.",
+  "lang": "en-GB",
+  "dir": "ltr",
+  "scope": "/astro/",
+  "start_url": "/astro/#today",
+  "display": "standalone",
+  "background_color": "#080913",
+  "theme_color": "#101620",
+  "categories": [
+    "lifestyle",
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "/astro/compass-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/astro/compass-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "/astro/compass-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Numerology",
+      "url": "/astro/#numerology"
+    },
+    {
+      "name": "Star map",
+      "url": "/astro/#starmap"
+    },
+    {
+      "name": "Birth chart",
+      "url": "/astro/#chart"
+    },
+    {
+      "name": "Astrocartography",
+      "url": "/astro/#map"
+    }
+  ]
+}
