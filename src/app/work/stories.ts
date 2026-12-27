@@ -8,7 +8,7 @@ export type Story = {
 export const STORIES: Record<string, Story> = {
   astro: {
     intro:
-      "Pick the minute you were born. Somewhere in the world, the Sun was coming up. Elsewhere it was setting. Astro Bearings lets you follow both lines around the world.",
+      "Pick the minute you were born. Somewhere in the world, the Sun was coming up. Elsewhere it was setting. Astro Ascendant lets you follow both lines around the world.",
     colour: "#413462",
     sections: [
       {
