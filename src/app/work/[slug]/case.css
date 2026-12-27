@@ -494,3 +494,8 @@ html:has(.viewer[open]) {
   display: block;
   width: 100%;
 }
+
+.caseScreens {
+  scroll-margin-top: 6rem;
+  margin-bottom: clamp(3.4rem, 7vw, 8rem);
+}

@@ -7,7 +7,8 @@ export type Project = {
   tags: string[];        // shown on the work page
   line: string;
   image: string;         // phone hero, front page
-  site: string;          // desktop capture, work page
+  site: string;          // gallery and work page cover
+  capture?: { src: string; alt: string }; // when the cover differs from the product screenshot
   alt: string;
   url: string;
   previewLabel?: string;
@@ -41,9 +42,23 @@ export const ALL_PROJECTS: Project[] = [
     url: "/offbeat/",
   },
   { slug: "pensionable", name: "PensionAble", kind: "Product site", tags: ["saas", "fintech", "product"], line: "Modern pension scheme software: an AI calculation engine that turns deeds, notes and workbooks into a full auditable scheme guide in days, not months.", image: "/images/work/pensionable.webp", site: "/images/work/sites/pensionable.webp", alt: "PensionAble site: calcs solved with Diorama", url: "https://pensionable.ai/" },
-  { slug: "ucl", name: "UCL", kind: "iOS app and backend", tags: ["ios", "backend", "operations"], line: "Shifts, vehicles, earnings and safety for a working crew, with the reporting the business needed behind it.", image: "/images/work/ucl.webp", site: "/images/work/sites/ucl-back-office.webp", alt: "UCL back office showing crew hours, fleet checks and site activity with sample data", url: "" },
+  {
+    slug: "ucl",
+    name: "UCL",
+    kind: "Crew and fleet app",
+    tags: ["ios", "backend", "construction"],
+    line: "Crews clock in and check their vans on a phone. The office can follow the fleet and export the week’s hours for payroll.",
+    image: "/images/work/ucl.webp",
+    site: "/images/work/sites/ucl-site-office.webp",
+    alt: "Shifts, fleet & payroll. A laptop shows UCL’s back office beside a phone displaying the app on a construction site desk.",
+    capture: {
+      src: "/images/work/sites/ucl-back-office.webp",
+      alt: "UCL back office showing crew hours, fleet checks and site activity with sample data",
+    },
+    url: "",
+  },
   { slug: "spencer-lynch", name: "Spencer Lynch", kind: "Website", tags: ["entertainment", "personal brand", "scroll film"], line: "A cinematic site for a Liverpool magician, built around bold type, dark luxury and a scroll driven showreel.", image: "/images/work/spencer-lynch.webp", site: "/images/work/sites/spencer-lynch.webp", alt: "Spencer Lynch site: How did he do that?", url: "https://howdidhedothat.co.uk/" },
-  { slug: "cm-taylor", name: "C. M. Taylor", kind: "Website", tags: ["author", "arts and culture", "editor"], line: "A site for the novelist, screenwriter and filmmaker Craig Taylor, built around his own footage and paintings, with book and film pages, an essays feed and a plain English editor so he runs it himself.", image: "/images/work/cm-taylor.webp", site: "/images/work/sites/cm-taylor.webp", alt: "C. M. Taylor site", url: "https://cmtaylorstory.com/" },
+  { slug: "cm-taylor", name: "C. M. Taylor", kind: "Website", tags: ["author", "arts and culture", "editor"], line: "A site for the novelist, screenwriter and filmmaker Craig Taylor, built around his own footage and paintings, with book and film pages, an essays feed and a plain English editor so he runs it himself.", image: "/images/work/cm-taylor.webp", site: "/images/work/sites/cm-taylor.webp", alt: "C. M. Taylor’s homepage with his name over stone steps leading into a narrow passage through the ruins", url: "https://cmtaylorstory.com/" },
   { slug: "lemovals", archived: true, name: "Lemovals", kind: "Website", tags: ["removals", "landing page", "quote flow"], line: "A removals and man with a van service with an instant quote flow, clear pricing and a clean mobile first design.", image: "/images/work/lemovals.webp", site: "/images/work/sites/lemovals.webp", alt: "Lemovals site", url: "https://lemovals.co.uk/" },
   { slug: "d-farquharson", name: "D. Farquharson Contractors", kind: "Website", tags: ["construction", "landing page", "local"], line: "A professional site for a civil and groundworks contractor: services, past projects, expertise.", image: "", site: "/images/work/sites/d-farquharson.webp", alt: "D. Farquharson Contractors site", url: "https://dfarquharsoncontracts.co.uk/" },
   { slug: "brickin-awesome", name: "Brickin' Awesome", kind: "Website", tags: ["trades", "landing page", "north wales"], line: "A brickwork and pointing specialist serving Wrexham and North Wales, with fifteen years of repointing, repairs and new builds.", image: "", site: "/images/work/sites/brickin-awesome.webp", alt: "Brickin' Awesome site", url: "https://crvmpmaiaa.github.io/BrickingAwesome/" },

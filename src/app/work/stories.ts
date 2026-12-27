@@ -78,7 +78,7 @@ export const STORIES: Record<string, Story> = {
   },
   ucl: {
     intro:
-      "An iPhone app for crews on the road and a live view of the working day for the team in the office.",
+      "When a crew member clocks out on site, the office has the hours it needs for payroll. Both teams work from the same shift record.",
     colour: "#37596a",
     sections: [
       {

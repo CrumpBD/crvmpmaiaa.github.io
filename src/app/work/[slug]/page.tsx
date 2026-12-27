@@ -10,6 +10,7 @@ import { ALL_PROJECTS, PORTFOLIO } from "@/portal/work";
 import { STORIES } from "../stories";
 import { WorkPin } from "../WorkPin";
 import { ProjectPreview, StoryIndex } from "./Reader";
+import { ShiftStory } from "./ShiftStory";
 import "../../atelier.css";
 import "./case.css";
 
@@ -95,13 +96,11 @@ export default async function ProjectPage({ params }: Props) {
               </div>
             </div>
           </header>
-          <ProjectPreview
-            name={p.name}
-            site={p.site}
-            alt={p.alt}
-            mobile={p.image}
-            app={slug === "ucl"}
-          />
+          {slug === "ucl" ? (
+            <ShiftStory poster={p.site} alt={p.alt} />
+          ) : (
+            <ProjectPreview name={p.name} site={p.site} alt={p.alt} mobile={p.image} app={false} />
+          )}
           <div className="reading" id="story">
             <StoryIndex headings={story.sections.map((s) => s.h)} />
             <div className="chapters">
@@ -135,6 +134,17 @@ export default async function ProjectPage({ params }: Props) {
               )}
             </div>
           </div>
+          {p.capture && (
+            <section className="caseScreens" id="screens" aria-label="App and back office screenshots">
+              <ProjectPreview
+                name={p.name}
+                site={p.capture.src}
+                alt={p.capture.alt}
+                mobile={p.image}
+                app={slug === "ucl"}
+              />
+            </section>
+          )}
         </article>
         <Link prefetch={false} className="another" href={`/work/${next.slug}/`}>
           <div>
