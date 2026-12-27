@@ -6,6 +6,34 @@ export type Story = {
 };
 
 export const STORIES: Record<string, Story> = {
+  astro: {
+    intro:
+      "Pick the minute you were born. Somewhere in the world, the Sun was coming up. Elsewhere it was setting. Astro Bearings lets you follow both lines around the world.",
+    colour: "#413462",
+    sections: [
+      {
+        h: "A sky you can stop",
+        ps: [
+          "Saturn turns in front of you, its moons moving at different speeds. Leave the page alone and another planet comes into view. Hit pause and you can take your time over the rings.",
+          "Below the planets, a clock shows the sky today. Each symbol sits beside a name so you can learn to recognise Mars without having to look it up.",
+        ],
+      },
+      {
+        h: "One moment, two cities",
+        ps: [
+          "Open the travel map with the sample chart and search for Lisbon. At the instant Amelia was born in London, Cancer was rising there. In Lisbon it was Gemini.",
+          "The planets haven’t moved. What’s changed is the horizon you’re looking across. We put the two charts side by side in words, so you can see what that difference means in astrology.",
+        ],
+      },
+      {
+        h: "Reading a line",
+        ps: [
+          "Choose Venus and look for DC, the line where Venus was setting. The reading explores what draws two people together. Switch to IC and the same planet prompts a question about the kind of home you’d enjoy sharing.",
+          "Each of the 44 lines has a reading for a short visit and another for a longer stay. At a crossing you can read the two lines together.",
+        ],
+      },
+    ],
+  },
   momos: {
     intro:
       "A website concept for a family-run Nepalese kitchen above Lime Street. It starts with a single dumpling.",

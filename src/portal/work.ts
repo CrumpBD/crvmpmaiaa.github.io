@@ -18,6 +18,18 @@ export type Project = {
 
 export const ALL_PROJECTS: Project[] = [
   {
+    slug: "astro",
+    name: "Astro Bearings",
+    kind: "Interactive astrology atlas",
+    tags: ["studio project", "3D", "maps"],
+    line: "Where was the Sun rising when you were born? Follow the line across a world map, pick a city and see how the sky looked from there.",
+    image: "/images/work/astro.webp",
+    site: "/images/work/sites/astro.webp",
+    alt: "Saturn and its rings against a star field on the Astro Bearings homepage",
+    url: "/astro/",
+    previewLabel: "Try Astro Bearings",
+  },
+  {
     slug: "momos",
     name: "Momo’s Liverpool",
     short: "Momo’s",

@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* This standalone demo ships its own compiled styles. */
+@source not "../../public/astro";
 
 /* Palette. Marble and vein greys are sampled from the baked statue albedo (tools: see README). The sky is the
    only saturated colour on the page and the accent is pulled from the vein grey with the sky's hue. */
