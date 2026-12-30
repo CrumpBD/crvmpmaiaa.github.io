@@ -1,5 +1,5 @@
 import * as T from "three";
-import type { Monitor } from "./monitor";
+
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 // Build the architecture once. Batch all static masonry by finish.
@@ -7,6 +7,7 @@ export function makeHall(
   renderer: T.WebGLRenderer,
   images: string[],
   invalidate: () => void,
+  inside: T.Texture,
 ) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(52, 1, 0.05, 65);
@@ -94,7 +95,7 @@ export function makeHall(
     red = stone(0x642818),
     black = stone(0x272625);
   const fresco = new T.MeshBasicMaterial({
-    map: load("/atelier/touch.webp"),
+    map: load("/atelier/00-hero.webp"),
     side: T.DoubleSide,
   });
   const box = (
@@ -116,11 +117,14 @@ export function makeHall(
     arc = pi,
   ) => add(new T.TorusGeometry(r, t, 8, 56, arc), m, x, y, z);
   // The frame and its aperture share a tangent plane at each compass point.
-  const step = (2 * pi) / images.length;
+  // The ninth bay is the view back out of the model. Start close to its
+  // surface and turn into the first project, with no camera cut.
+  const bays = images.length + 1;
+  const step = (2 * pi) / bays;
   const wall = 4 / Math.tan(step / 2);
   const span = 8;
   const sky = new T.MeshBasicMaterial({
-    map: load("/atelier/landscape.webp"),
+    map: load("/atelier/01-daylight.webp"),
     side: T.DoubleSide,
     color: 0xfff9f4,
   });
@@ -165,8 +169,8 @@ export function makeHall(
   spandrel.absarc(0, 0, 3.84, 0, pi, false);
   spandrel.closePath();
   const warmStone = stone(0xb08a5d);
-  const projectTextures = images.map(load);
-  for (let i = 0; i < images.length; i++) {
+  const projectTextures = [...images.map(load), inside];
+  for (let i = 0; i < bays; i++) {
     bayAngle = i * step;
     bayDepth = wall;
     const x = 0;
@@ -187,6 +191,7 @@ export function makeHall(
       box(gold, x, y, -1.03, 8, 0.05, 0.12);
     // Framed real project captures.
     const src = projectTextures[i];
+    const imageHeight = src === inside ? (4.8 * 941) / 1672 : 3;
     add(new T.PlaneGeometry(6.75, 4.7), shadow, x + 0.08, 2.8, -1.08);
     const view = new T.MeshBasicMaterial({ map: src });
     for (const [pad, m] of [
@@ -197,8 +202,8 @@ export function makeHall(
       [0.18, deep],
       [0.08, gold],
     ] as const)
-      box(m, x, 2.93, -0.49 - pad * 0.6, 4.8 + pad, 3 + pad, 0.14);
-    add(new T.PlaneGeometry(4.8, 3), view, x, 2.93, -0.4);
+      box(m, x, 2.93, -0.49 - pad * 0.6, 4.8 + pad, imageHeight + pad, 0.14);
+    add(new T.PlaneGeometry(4.8, imageHeight), view, x, 2.93, -0.4);
     // Ribbed antique bronze windows, with a different sunburst in each bay.
     add(new T.CircleGeometry(3.9, 64, 0, pi), pane, x, 5.2, -1.07);
     const spokes = 11 + 2 * (i + 1);
@@ -433,7 +438,7 @@ export function makeHall(
   }
   cap(0, crown, fresco, true);
   cap(crown, pi / 2, navy);
-  const ribs = images.length * 4;
+  const ribs = bays * 4;
   for (let j = 0; j < ribs; j++) {
     const angle = (j * 2 * pi) / ribs;
     const curve = new T.CatmullRomCurve3(
@@ -489,52 +494,42 @@ export function makeHall(
   scene.add(sunlight);
   const lantern = new T.PointLight(0xffdea9, 23, 11);
   scene.add(lantern);
-  function draw(p: number, aspect: number, screen?: Monitor) {
+  function draw(p: number, aspect: number, entry: number) {
     camera.aspect = aspect;
     // A full turn around the central mosaic. Ease briefly at each picture.
-    const u = Math.min(p, images.length);
+    const pull = T.MathUtils.smoothstep(entry, 0, 0.55);
+    const u =
+      Math.min(p, images.length) - 1 + T.MathUtils.smoothstep(entry, 0.34, 1);
     const t = u - Math.floor(u);
-    const turn = (u - (0.78 * Math.sin(2 * pi * u)) / (2 * pi)) * step;
+    const turn =
+      (u +
+        T.MathUtils.smoothstep(u, images.length - 1, images.length) -
+        (0.78 * Math.sin(2 * pi * u)) / (2 * pi)) *
+      step;
     const glide = Math.sin(t * pi) ** 2;
     const lift = T.MathUtils.smoothstep(u, images.length - 1, images.length);
-    const firstLook = screen ? 1 - screen.progress : 0;
-    // Keep the full frame in view as the number of exhibits changes.
-    const radius = (wall - 4.75 - glide * 0.74) * (1 - lift) * (1 - firstLook);
-    // Pull back to include the ring of coffers, even on tall screens.
     const tangent = Math.max(
       0.78 + 0.08 * glide - 0.28 * lift,
-      (0.58 - 0.16 * lift) / camera.aspect,
+      (0.58 - 0.16 * lift) / aspect,
     );
-    // Project into the display from the first frame. As we approach, widen
-    // the visible aperture while the lens settles into the gallery view.
-    if (screen) {
-      const { cx, cy, progress } = screen;
-      const framing = 1 - T.MathUtils.smoothstep(progress, 0.46, 1);
-      camera.setViewOffset(
-        aspect,
-        1,
-        (0.5 - cx) * aspect * framing,
-        (0.5 - cy) * framing,
-        aspect,
-        1,
-      );
-    } else if (camera.view?.enabled) camera.clearViewOffset();
-    const focal = screen
-      ? T.MathUtils.lerp(
-          screen.screenHeight / 0.71,
-          1 / tangent,
-          screen.progress ** 1.45,
-        )
-      : 1 / tangent;
-    camera.fov = T.MathUtils.radToDeg(2 * Math.atan(1 / focal));
+    const close = Math.min(2.4 / aspect, (2.4 * 941) / 1672) / tangent;
+    const radius =
+      T.MathUtils.lerp(wall + 0.4 - close, wall - 4.75 - glide * 0.74, pull) *
+      (1 - lift);
+    camera.fov = T.MathUtils.radToDeg(2 * Math.atan(tangent));
     camera.updateProjectionMatrix();
     const bearing = turn - 0.105 * Math.sin(2 * pi * t) * (1 - lift);
     camera.position.set(
       Math.sin(bearing) * radius,
-      2.35 + 0.3 * glide + lift * 0.55,
+      T.MathUtils.lerp(2.93, 2.35 + 0.3 * glide + lift * 0.55, pull),
       -Math.cos(bearing) * radius,
     );
-    const pitch = 0.14 + 0.22 * glide + 0.18 * firstLook;
+    if (aspect < 0.84 && pull < 1) {
+      const shift = -0.07 * 4.8 * (1 - pull);
+      camera.position.x += Math.cos(turn) * shift;
+      camera.position.z += Math.sin(turn) * shift;
+    }
+    const pitch = 0.14 * pull + 0.22 * glide;
     // Straighten the camera as it reaches the centre of the painted ceiling.
     camera.rotation.set(pitch + (pi / 2 - pitch) * lift, -turn, 0, "YXZ");
     lantern.position.set(

@@ -61,7 +61,7 @@
   background: #4a4338;
 }
 .paint {
-  background: center/cover no-repeat url(/atelier/touch.webp);
+  background: center/cover no-repeat url(/atelier/00-hero.webp);
 }
 .cover:after,
 .galleryStage:after {
@@ -133,6 +133,7 @@
   margin-left: auto;
 }
 .folio {
+  container-type: inline-size;
   width: clamp(285px, 24vw, 455px);
   height: 72%;
   left: 50%;
@@ -147,13 +148,10 @@
   color: #fffaf0;
 }
 .folio h1 {
-  font-size: clamp(55px, min(5.3vw, 8svh), 102px);
-  line-height: 0.83;
-  font-weight: 550;
-  letter-spacing: -0.07em;
-}
-.folio h1 i {
-  font-size: 1.07em;
+  /* Fit DIFFERENT within the frame and keep both lines above the hands. */
+  font: 400 min(27cqw, 7.6svh, 6rem) / 0.99 var(--font-wordmark);
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
 }
 .folio p {
   font: 500 clamp(21px, min(2vw, 3.3svh), 36px) / 0.97 var(--font-display);
@@ -210,26 +208,28 @@
     linear-gradient(transparent 76%, #100803cb);
 }
 .scene-workshop {
-  background: #211609 url(/atelier/bench.webp) center/cover;
+  align-items: flex-start;
+  padding: 7svh 4%;
+  background: #211609 url(/atelier/01-workbench.webp) center/cover;
   opacity: var(--work);
 }
 .scene-blueprint {
   opacity: var(--paperScene, 0);
-  background: #f2dabc url(/atelier/study.webp) center/cover;
-  color: var(--night);
-  padding-left: 4%;
+  color: #102345;
+  background: #9ecbff url(/atelier/01-daylight.webp) center/cover;
+  padding-left: 6%;
 }
 
-.artStage.still .scene-blueprint {
-  background-image: url(/atelier/maquette-desktop.webp);
-  background-size: 100% 100%;
-}
 .scene-blueprint:before {
-  background: linear-gradient(0deg, #f2dabcbb, transparent 21%);
+  background: radial-gradient(
+    ellipse 42% 45% at 11% 57%,
+    #fff8e94d,
+    transparent
+  );
 }
 .scene-code {
   opacity: var(--codeScene, 0);
-  background: #160f0d url(/atelier/waterfront.webp) center/cover;
+  background: #160f0d url(/atelier/02-inside.webp) center/cover;
 }
 .scene-code:before {
   background: linear-gradient(
@@ -258,7 +258,8 @@
   transform: translateX(calc(3vw * var(--move)));
 }
 .scene-workshop h2 {
-  font-size: min(5.55vw, 10.8svh);
+  font-size: min(4.1vw, 7.5svh);
+  text-wrap: nowrap;
   text-shadow: 0 2px 24px #130b06a6;
 }
 .scene-workshop:before {
@@ -266,7 +267,7 @@
     linear-gradient(transparent 72%, #100803cb);
 }
 .scene-code h2 {
-  font-size: min(8.3vw, 14svh);
+  font-size: min(6.2vw, 11svh);
 }
 .scene-code p {
   font-size: clamp(1rem, 1.45vw, 1.7rem);
@@ -296,14 +297,15 @@
   width: 2em;
 }
 .turnModel:hover {
-  color: #884122;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
 }
 .lit .modelGrip {
   display: block;
   pointer-events: auto;
   position: absolute;
-  left: 46.8%;
-  bottom: 34%;
+  left: 64.8%;
+  bottom: 20%;
   width: min(29vw, 49svh);
   height: min(28vw, 51svh);
   translate: -50% 0;
@@ -332,10 +334,21 @@
   gap: clamp(1.45rem, 2.2vw, 2.6rem);
   font-size: clamp(14px, 1.08vw, 18px);
   font-weight: 500;
+  isolation: isolate;
+  text-shadow: 0 1px 5px #100a06;
 }
-.storyIndex[data-ink="true"] {
-  color: var(--night);
+.storyIndex::before {
+  box-shadow: 0 0 5svh 6svh #100a06;
+  z-index: -1;
 }
+.storyIndex.daylight {
+  color: #102345;
+  text-shadow: 0 1px 4px #fffaf0aa;
+}
+.storyIndex.daylight::before {
+  box-shadow: 0 0 5svh 6svh #fffaf0;
+}
+
 .storyIndex a {
   position: relative;
   padding: 0.8em 0;
@@ -523,7 +536,7 @@
   line-height: 1.5;
 }
 .gallery {
-  height: calc(100svh + 74svh * var(--exhibits));
+  height: calc(100svh + 90svh * var(--exhibits));
   position: relative;
   background: #201611;
 }
@@ -630,9 +643,9 @@
 }
 @media (max-aspect-ratio: 84/100) {
   .paint {
-    background-image: url(/atelier/portrait.webp);
-    background-size: 100% auto;
-    background-position: 50% 46.4%;
+    background:
+      url(/atelier/00-hero.webp) center 54% / 120% auto no-repeat,
+      url(/atelier/00-valley.webp) center / cover;
   }
   .folio {
     width: 62%;
@@ -646,9 +659,6 @@
         #fff9 75%
       )
       1;
-  }
-  .folio h1 {
-    font-size: min(13.6vw, 8.3svh);
   }
   .folio p {
     font-size: clamp(19px, 2.86svh, 29px);
@@ -670,49 +680,47 @@
     font-size: min(14vw, 7.9svh);
   }
   .scene-workshop h2 {
-    font-size: min(13vw, 7.6svh);
+    font-size: min(9vw, 4.5svh);
   }
   .scene-blueprint h2 {
-    font-size: min(16vw, 8.5svh);
+    font-size: min(12vw, 6.3svh);
+  }
+  .scene-code h2 {
+    font-size: min(10vw, 5.2svh);
   }
   .scene-code p {
     font-size: clamp(16px, min(5vw, 2.7svh), 24px);
-    max-width: 16em;
-    margin-top: 1em;
+    max-width: 18em;
+    margin-top: 0.64em;
   }
   .lit .turnModel {
     margin-top: 1.5svh;
   }
   .lit .modelGrip {
-    left: 28.4%;
-    bottom: 48%;
+    left: 50%;
+    bottom: 43%;
     width: min(56vw, 43svh);
     height: min(59vw, 44svh);
   }
   .storyScene a {
-    margin-top: 2.2svh;
+    margin-top: 1.3svh;
   }
   .scene-workshop {
-    background-position: 72% 50%;
-  }
-  .artStage.still .scene-blueprint {
-    background-image: url(/atelier/maquette-phone.webp);
-  }
-  .scene-blueprint {
-    background-size: auto 54%;
+    background-size: min(124svh, 206vw) auto;
     background-repeat: no-repeat;
-    background-position: 77% 19%;
+    background-position: 52% 29%;
+    background-color: #0c1628;
   }
   .scene-code {
     background-size: auto 65%;
-    background-position: 71% top;
+    background-position: 47% top;
     background-repeat: no-repeat;
   }
   .storyScene:before {
     background: linear-gradient(transparent 35%, #130b06e6 68%, #130b06);
   }
   .scene-blueprint:before {
-    background: linear-gradient(transparent 48%, #f2dabc 64%);
+    background: linear-gradient(transparent 53%, #fffaf0a6 80%, #fffaf040);
   }
   .storyIndex {
     right: 7%;
@@ -778,9 +786,6 @@
     top: 14%;
     height: 70%;
   }
-  .folio h1 {
-    font-size: 6.8vw;
-  }
 }
 @media (max-height: 550px) and (orientation: landscape) {
   .firstNav {
@@ -791,9 +796,6 @@
     height: 80%;
     padding: 2.6svh;
     width: 33vw;
-  }
-  .folio h1 {
-    font-size: 8svh;
   }
   .folio p {
     display: none;
@@ -834,15 +836,14 @@
   .storyIndex {
     display: none;
   }
-
-  .scene-blueprint {
-    background-image: url(/atelier/maquette-desktop.webp);
-    background-size: 100% 100%;
-  }
-  @media (max-aspect-ratio: 84/100) {
-    .scene-blueprint {
-      background-image: url(/atelier/maquette-phone.webp);
-    }
+}
+.artStage.still .scene-blueprint {
+  background-image: url(/atelier/day-model-wide.webp);
+  background-size: 100% 100%;
+}
+@media (max-aspect-ratio: 84/100) {
+  .artStage.still .scene-blueprint {
+    background-image: url(/atelier/day-model-tall.webp);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -862,11 +863,8 @@
   display: grid;
   place-items: center;
 }
-.atelier :is(h2, .folio h1, .folio nav a, .serviceList, .plaque a) {
+.atelier :is(h2, .folio nav a, .serviceList, .plaque a) {
   letter-spacing: -0.04em;
-}
-.atelier .folio h1 i {
-  letter-spacing: -0.055em;
 }
 .galleryStage:after {
   background: linear-gradient(
@@ -927,9 +925,6 @@
   .folio {
     top: 7%;
     height: 82%;
-  }
-  .folio h1 {
-    font-size: 6.6svh;
   }
   .paint {
     background-position: 50% 35.7%;

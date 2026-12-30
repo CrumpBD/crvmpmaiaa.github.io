@@ -1,6 +1,6 @@
 import * as T from "three";
 import { makeHall } from "./hall";
-import { monitor } from "./monitor";
+import { workshop } from "./keystone";
 import { openingVeil } from "./entrance";
 import { chapterVertex, chapterFragment } from "./chapters";
 import { makeMaquette } from "./maquette";
@@ -48,19 +48,21 @@ export async function makeStage(
   invalidate: () => void,
 ) {
   const loader = new T.TextureLoader();
-  const [hero, land, bench, paper, water] = await Promise.all(
+  const textures = await Promise.all(
     [
-      phone ? "portrait" : "touch",
-      "landscape",
-      "bench",
-      "study",
-      "waterfront",
+      "00-hero",
+      "00-valley",
+      "01-sleeve",
+      "01-workbench",
+      "02-inside",
+      "01-daylight",
     ].map((n) => loader.loadAsync("/atelier/" + n + ".webp")),
   );
   if (signal.aborted) {
-    for (const map of [hero, land, bench, paper, water]) map.dispose();
+    for (const map of textures) map.dispose();
     return;
   }
+  const [hero, land, desk, hand, inside, daylight] = textures;
   const renderer = new T.WebGLRenderer({
     alpha: false,
     antialias: true,
@@ -73,15 +75,14 @@ export async function makeStage(
     camera = new T.PerspectiveCamera(
       (2 * Math.atan(0.25) * 180) / Math.PI,
       1,
-      0.05,
+      0.006,
       6,
     );
   camera.position.z = 2;
   scene.background = new T.Color(0x10121f);
-  const cut = silhouettes(phone),
+  const cut = silhouettes(),
     grain = noise();
-  for (const map of [hero, land, bench, paper, water])
-    map.colorSpace = T.SRGBColorSpace;
+  for (const map of textures) map.colorSpace = T.SRGBColorSpace;
   const common = {
     progress: { value: 0 },
     chapter: { value: 0 },
@@ -91,16 +92,15 @@ export async function makeStage(
     eye: { value: new T.Vector2() },
     mobile: { value: phone ? 1 : 0 },
     cut: { value: cut },
-    land: { value: land },
     grain: { value: grain },
   };
   const plane = new T.PlaneGeometry(1, 1, 100, 76);
-  const layers = [bench, phone ? hero : land, hero, hero].map((art, i) => {
+  const layers = [land, hero, hero].map((art, i) => {
     const material = new T.ShaderMaterial({
       uniforms: {
         ...common,
         art: { value: art },
-        kind: { value: [3, 0, 1, 2][i] },
+        kind: { value: i },
         size: { value: new T.Vector2() },
         offset: { value: new T.Vector2() },
       },
@@ -111,7 +111,7 @@ export async function makeStage(
       depthWrite: false,
     });
     const mesh = new T.Mesh(plane, material);
-    mesh.renderOrder = i;
+    mesh.renderOrder = i + 1;
     mesh.frustumCulled = false;
     scene.add(mesh);
     return mesh;
@@ -218,12 +218,10 @@ export async function makeStage(
     new T.ShaderMaterial({
       uniforms: {
         ...common,
-        paper: { value: paper },
-        water: { value: water },
+        desk: { value: desk },
+        daylight: { value: daylight },
         aspect: { value: 1 },
-        portal: { value: new T.Vector4() },
-        room: { value: null as T.Texture | null },
-        passage: { value: 0 },
+        framing: { value: new T.Vector4() },
       },
       vertexShader: chapterVertex,
       fragmentShader: chapterFragment,
@@ -233,7 +231,7 @@ export async function makeStage(
     }),
   );
   pages.frustumCulled = false;
-  pages.renderOrder = 7;
+  pages.renderOrder = 0;
   scene.add(pages);
   const veil = new T.Mesh(
     pages.geometry,
@@ -249,17 +247,9 @@ export async function makeStage(
   veil.frustumCulled = false;
   veil.renderOrder = 20;
   scene.add(veil);
-  const model = makeMaquette(scene, sites.length);
+  const arm = workshop(scene, hand);
+  const model = makeMaquette(scene, sites.length + 1, inside);
   let hall: ReturnType<typeof makeHall> | undefined;
-  const glass = new T.WebGLRenderTarget(1, 1, {
-    colorSpace: T.SRGBColorSpace,
-    samples: 2,
-  });
-  let dirty = true;
-  function refresh() {
-    dirty = true;
-    invalidate();
-  }
   let width = 0,
     height = 0;
   let scale = 1,
@@ -285,7 +275,8 @@ export async function makeStage(
         : Math.min(1, 0.26 + (chapter - 0.132) * (0.74 / 0.215));
     common.chapter.value = chapter;
     // Prepare the architecture while the miniature is on screen.
-    if (!hall && chapter > 0.52) hall = makeHall(renderer, sites, refresh);
+    if (!hall && chapter > 0.51)
+      hall = makeHall(renderer, sites, invalidate, inside);
     // Back off the fill rate on devices that miss consecutive frames.
     const duration = clock - lastTime;
     lastTime = clock;
@@ -305,58 +296,32 @@ export async function makeStage(
       );
       renderer.setPixelRatio(pixelRatio);
       renderer.setSize(w, h, false);
-      dirty = true;
+
       camera.aspect = ratio;
       pages.material.uniforms.aspect.value = ratio;
       camera.updateProjectionMatrix();
       const heroW = phone
-        ? Math.max(0.46, ratio)
+        ? Math.min(1.17, ratio * 1.19)
         : Math.max(Math.min(1.35, ratio * 1.28), ratio);
-      const heroH = phone
-        ? Math.min(1.4, (heroW * 1823) / 863)
-        : Math.max(1, heroW / 1.777);
-      const pin = phone ? 0.036 : 0.143;
-      const dy = phone
-        ? pin * (1 - heroH)
-        : ratio > 2.05
-          ? pin * (1 - heroH)
-          : 0;
-      common.contact.value = pin * heroH + dy;
+      const heroH = phone ? heroW / 1.777 : Math.max(1, heroW / 1.777);
+      const dy = phone ? 0.032 - 0.153 * heroH : 0.153 * (1 - heroH);
+      common.contact.value = 0.153 * heroH + dy;
+      layers[0].material.uniforms.size.value.set(
+        Math.max(1.777, ratio),
+        Math.max(1, ratio / 1.777),
+      );
       for (const m of layers.slice(1)) {
         m.material.uniforms.size.value.set(heroW, heroH);
         m.material.uniforms.offset.value.set(0, dy);
       }
-      const benchW = Math.max(ratio, 1.777);
-      layers[0].material.uniforms.size.value.set(benchW, benchW / 1.777);
-      layers[0].material.uniforms.offset.value.set(
-        phone ? (ratio - benchW) * 0.22 : 0,
-        0,
-      );
       dust.material.uniforms.ratio.value = ratio;
       dust.material.uniforms.resolution.value = pixelRatio;
     }
     // A gallery deep link can make the hall the very first rendered frame.
     if (!canvas.parentElement) host.append(canvas);
-    if (hall && chapter > 0.69) {
-      const aspect = w / h;
-      const box = monitor(aspect, chapter);
-      if (box.progress >= 1) {
-        hall.draw(position, aspect);
-        return;
-      }
-      const uniforms = pages.material.uniforms;
-      uniforms.portal.value.set(box.x, box.y, box.w, box.h);
-      uniforms.passage.value = box.progress;
-      // Before the push the room is stationary. Reuse its image until either
-      // the camera, the viewport or one of the streamed textures changes.
-      if (dirty || box.progress > 0) {
-        glass.setSize(canvas.width, canvas.height);
-        renderer.setRenderTarget(glass);
-        hall.draw(0, aspect, box);
-        renderer.setRenderTarget(null);
-        uniforms.room.value = glass.texture;
-        dirty = box.progress > 0;
-      }
+    if (hall && chapter >= 0.86) {
+      hall.draw(position, w / h, ramp(chapter, 0.925, 1.2));
+      return;
     }
     common.progress.value = t;
     common.clock.value = clock;
@@ -364,11 +329,11 @@ export async function makeStage(
       x * 0.105 + Math.sin(clock * 0.49) * 0.034,
       -y * 0.078 + Math.cos(clock * 0.61) * 0.019,
     );
-    layers[0].visible = t > 0.25 && chapter < 0.56;
-    pages.visible = chapter > 0.385;
-    dust.visible = chapter < 0.55;
+    pages.visible = chapter > 0.12;
+    arm.draw(chapter, w / h, phone, pages.material.uniforms.framing.value);
+    dust.visible = chapter < 0.54;
     model.draw(chapter, clock, w / h, phone, x, y, bearing);
-    layers[1].visible = layers[2].visible = layers[3].visible = t < 0.765;
+    for (const layer of layers) layer.visible = t < 0.77;
     orbits.visible = t > 0.235 && t < 0.74;
     if (orbits.visible) {
       orbits.position.y = common.contact.value * (1 - ramp(t, 0.24, 0.56));
@@ -395,7 +360,7 @@ export async function makeStage(
       canvas.removeEventListener("webglcontextlost", stop);
       canvas.remove();
       model.dispose();
-      glass.dispose();
+      arm.dispose();
       hall?.dispose();
       for (const m of layers) m.material.dispose();
       for (const line of rings) line.geometry.dispose();
@@ -403,15 +368,11 @@ export async function makeStage(
         pages.geometry,
         pages.material,
         veil.material,
-        paper,
-        water,
+        ...textures,
         brass,
         plane,
         points,
         dust.material,
-        hero,
-        land,
-        bench,
         cut,
         grain,
         renderer,

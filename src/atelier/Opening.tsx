@@ -32,9 +32,9 @@ const chapters = [
         <i>a place?</i>
       </>
     ),
-    at: 0.35,
-    enter: [0.21, 0.288],
-    leave: [0.397, 0.458],
+    at: 0.299,
+    enter: [0.227, 0.275],
+    leave: [0.38, 0.434],
   },
   {
     id: "model",
@@ -48,8 +48,8 @@ const chapters = [
       </>
     ),
     at: 0.646,
-    enter: [0.505, 0.573],
-    leave: [0.704, 0.767],
+    enter: [0.544, 0.61],
+    leave: [0.691, 0.745],
   },
   {
     id: "entrance",
@@ -62,12 +62,16 @@ const chapters = [
         <i>inside.</i>
       </>
     ),
-    at: 0.965,
-    enter: [0.821, 0.893],
-    leave: [1, 1.055],
+    at: 0.921,
+    enter: [0.859, 0.9],
+    leave: [0.977, 1.034],
   },
 ];
-const travelScreens = 6;
+// The camera reaches the first exhibit at 1.2. Stretch the scroll distance
+// without shifting the chapter links or changing how quickly the camera stops.
+const galleryStart = 1.2;
+const storyScreens = 8;
+const screensPerUnit = storyScreens / galleryStart;
 const turn = Math.PI / 2;
 export function Opening() {
   const root = useRef<HTMLDivElement>(null);
@@ -163,14 +167,15 @@ export function Opening() {
       // One damped scroll position drives the painting, the room and its controls.
       const bounds = gallery.getBoundingClientRect();
       const travel = Math.max(1, bounds.height - h);
-      const start = 1 + 1 / travelScreens;
+      const start = galleryStart;
+      const pixelsPerUnit = h * screensPerUnit;
       const desired = motion.matches
         ? 0
         : Math.max(
             0,
             Math.min(
-              start + travel / (h * travelScreens),
-              start - bounds.top / (h * travelScreens),
+              start + travel / pixelsPerUnit,
+              start - bounds.top / pixelsPerUnit,
             ),
           );
       if (
@@ -198,7 +203,7 @@ export function Opening() {
       x += (targetX - x) * (1 - Math.exp(-dt * 6.2));
       y += (targetY - y) * (1 - Math.exp(-dt * 6.2));
       const position =
-        Math.min(1, Math.max(0, ((t - start) * travelScreens * h) / travel)) *
+        Math.min(1, Math.max(0, ((t - start) * pixelsPerUnit) / travel)) *
         works.length;
       const focus = Math.round(position);
       if (focus !== previousIndex) {
@@ -216,8 +221,11 @@ export function Opening() {
         controls.inert = amount < 0.4;
         cover.inert = t >= 0.067;
         index.inert = motion.matches || t < 0.085 || t > 1.04;
-        const current = t < 0.47 ? 0 : t < 0.773 ? 1 : 2;
-        index.dataset.ink = String(t > 0.438 && t < 0.739);
+        const current = t < 0.47 ? 0 : t < 0.805 ? 1 : 2;
+        // On tall screens the dark edge of the desk lingers below the arch.
+        const daylightStart = portrait ? 0.501 : 0.468;
+        index.classList.toggle("daylight", t > daylightStart && t < 0.773);
+
         index.style.setProperty(
           "--visible",
           String(smooth(0.057, 0.101) * (1 - smooth(1, 1.046))),
@@ -257,8 +265,8 @@ export function Opening() {
       if (t !== previous || motion.matches) {
         previous = t;
         el.style.setProperty("--label", String(1 - fade));
-        el.style.setProperty("--paperScene", String(smooth(0.417, 0.553)));
-        el.style.setProperty("--codeScene", String(smooth(0.707, 0.849)));
+        el.style.setProperty("--paperScene", String(smooth(0.447, 0.552)));
+        el.style.setProperty("--codeScene", String(smooth(0.723, 0.848)));
         el.style.setProperty(
           "--work",
           String(motion.matches ? 1 : smooth(0.13, 0.244)),
@@ -272,7 +280,7 @@ export function Opening() {
       if (
         visible &&
         !motion.matches &&
-        ((live && t < start) ||
+        ((live && (t < 0.86 || entrance < 1)) ||
           t !== desired ||
           Math.abs(targetX - x) + Math.abs(targetY - y) > 0.002)
       )
@@ -322,6 +330,7 @@ export function Opening() {
             return;
           }
           live = result;
+          stage.classList.remove("still");
           previous = -1;
           setMode("live");
           schedule();
@@ -363,6 +372,10 @@ export function Opening() {
       }
     });
     resize();
+    // On a cold gallery link the browser can restore the top of the document
+    // before hydration has established the sticky section's full height.
+    if (location.hash === "#gallery" && scrollY === 0)
+      gallery.scrollIntoView({ behavior: "instant" });
     watch.observe(el);
     motion.addEventListener("change", resize);
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -389,7 +402,7 @@ export function Opening() {
       <section
         className="prologue"
         style={
-          { "--travel": travelScreens * 100 + "svh" } as React.CSSProperties
+          { "--travel": (storyScreens - 1) * 100 + "svh" } as React.CSSProperties
         }
       >
         <div className="artStage" data-arriving="">
@@ -461,7 +474,7 @@ export function Opening() {
               <h1>
                 Build
                 <br />
-                <i>Different</i>
+                Different
               </h1>
               <div>
                 <p>
@@ -553,7 +566,7 @@ export function Opening() {
             className="storyStop"
             style={
               {
-                "--at": at,
+                "--at": (at * screensPerUnit) / (storyScreens - 1),
                 "--still": (i + 1) * 100 + "svh",
               } as React.CSSProperties
             }

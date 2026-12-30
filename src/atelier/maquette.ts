@@ -3,7 +3,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 
 // A study for the gallery. Build the stone courses separately so that the
 // visitor can take the building apart by turning the scroll wheel backwards.
-export function makeMaquette(scene: T.Scene, bays: number) {
+export function makeMaquette(scene: T.Scene, bays: number, inside: T.Texture) {
   const root = new T.Group();
   const courses = Array.from({ length: 4 }, () => new T.Group());
   root.add(...courses);
@@ -12,7 +12,10 @@ export function makeMaquette(scene: T.Scene, bays: number) {
   sun.position.set(-3, 4, 2);
   const rim = new T.DirectionalLight(0xffc068, 2);
   rim.position.set(2, 3, -3);
-  scene.add(sun, rim, new T.HemisphereLight(0xfff5e6, 0x93715b, 1.35));
+  const ambient = new T.HemisphereLight(0xfff5e6, 0x93715b, 1.35);
+  scene.add(sun, rim, ambient);
+  const workshopLight = ambient.groundColor.clone();
+  const cloudLight = new T.Color(0xe0eaff);
   const tau = Math.PI * 2;
   const stone = 0xd9b786,
     gold = 0xba7926,
@@ -183,7 +186,7 @@ export function makeMaquette(scene: T.Scene, bays: number) {
   const guide = new T.LineSegments(
     new T.BufferGeometry(),
     new T.LineBasicMaterial({
-      color: 0x69461f,
+      color: 0x73502e,
       transparent: true,
       depthWrite: false,
     }),
@@ -194,8 +197,44 @@ export function makeMaquette(scene: T.Scene, bays: number) {
   );
   guide.renderOrder = 10;
   root.add(guide);
+  // The view through the front bay uses the same framing as the camera
+  // at the surface of the picture in the full scale rotunda.
+  const opening = new T.Shape();
+  opening.moveTo(-0.211, -0.62);
+  opening.lineTo(-0.211, 0.05);
+  opening.absellipse(0, 0.05, 0.211, 0.35, Math.PI, 0, true, 0);
+  opening.lineTo(0.211, -0.62);
+  opening.closePath();
+  const door = new T.Mesh(
+    new T.ShapeGeometry(opening),
+    new T.ShaderMaterial({
+      uniforms: {
+        image: { value: inside },
+        aspect: { value: 1 },
+        reveal: { value: 0 },
+      },
+      transparent: true,
+      side: T.DoubleSide,
+      depthWrite: false,
+      vertexShader: `varying vec4 clip;
+      void main(){clip=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position=clip;}`,
+      fragmentShader: `varying vec4 clip; uniform sampler2D image;uniform float aspect,reveal;
+      void main(){
+        vec2 screen=.5*clip.xy/clip.w;
+        vec2 fit=vec2(aspect,1.)/vec2(1672./941.,1.);
+        vec2 uv=.5+screen*fit/max(fit.x,fit.y);
+        if(aspect<.84) uv.x-=.07;
+        gl_FragColor=vec4(texture2D(image,uv).rgb,reveal);
+        #include <colorspace_fragment>
+      }`,
+    }),
+  );
+  door.position.z = 0.655;
+  door.renderOrder = 15;
+  root.add(door);
   const smooth = T.MathUtils.smoothstep;
-  let angle = 0,
+  let lockedHeading = 0,
+    angle = 0,
     previous = 0;
   function draw(
     p: number,
@@ -206,44 +245,60 @@ export function makeMaquette(scene: T.Scene, bays: number) {
     y: number,
     bearing: number,
   ) {
-    root.visible = p > 0.472 && p < 0.855;
+    // Pale reflected light from the cloud bank reaches the underside of the dome.
+    const daylight = smooth(p, 0.48, 0.58);
+    ambient.groundColor.lerpColors(workshopLight, cloudLight, daylight);
+    ambient.intensity = 1.35 + 0.53 * daylight;
+    root.visible = p > 0.525 && p < 0.86;
     if (!root.visible) return;
     const dt = Math.min(0.08, time - previous);
     previous = time;
     angle += (bearing - angle) * (1 - Math.exp(-14 * dt));
-    const build = smooth(p, 0.472, 0.623),
-      transfer = smooth(p, 0.704, 0.851);
-    const start = smooth(build, 0, 0.29);
-    const width = mobile
-      ? Math.min(0.242 * ratio, 0.178)
-      : Math.min(0.115 * ratio, 0.204);
-    const cx = mobile ? 0.284 : 0.468;
-    const cy = mobile ? 0.477 : 0.64;
-    const size = width * (0.32 + 0.68 * start) * (1 - 0.54 * transfer);
+    const build = smooth(p, 0.525, 0.637);
+    const transfer = smooth(p, 0.694, 0.86);
+    const align = smooth(p, 0.691, 0.779);
+    const size =
+      (mobile
+        ? Math.min(0.32 * ratio, 0.217)
+        : Math.min(0.184 * ratio, 0.272)) *
+      (0.28 + 0.72 * smooth(build, 0, 0.25));
+    const cx = mobile ? 0.5 : 0.648,
+      cy = mobile ? 0.386 : 0.55;
     root.scale.setScalar(size);
-    const base = 0.5 - cy + 0.046 + size * 0.98;
+    if (p < 0.691)
+      lockedHeading = build * 1.8 + time * 0.135 + x * 0.19 + angle;
+    const heading = lockedHeading;
+    const facing = (Math.round((heading * bays) / tau) * tau) / bays;
+    const finalAngle = heading + (facing - heading) * align;
+    door.rotation.y = -facing;
+    door.position.set(-0.655 * Math.sin(facing), 0, 0.655 * Math.cos(facing));
+    door.material.uniforms.aspect.value = ratio;
+    door.material.uniforms.reveal.value = smooth(p, 0.755, 0.805);
+    door.visible = p > 0.755;
     root.position.set(
-      (T.MathUtils.lerp(cx, mobile ? 0.389 : 0.536, transfer) - 0.5) * ratio,
-      T.MathUtils.lerp(base, mobile ? 0.16 : 0, transfer) +
-        0.009 * Math.sin(time * 1.17),
-      0,
+      (cx - 0.5) * ratio * (1 - align),
+      T.MathUtils.lerp(
+        0.5 - cy + 0.008 * Math.sin(time * 1.17),
+        0.11 * size,
+        align,
+      ),
+      (2 - 0.655 * size - Math.min(0.02, (0.3 * size) / ratio)) * transfer,
     );
     root.rotation.set(
-      0.16 + 0.43 * (1 - build) + 0.04 * y,
-      build * 1.8 + transfer * 1.9 + 0.135 * time + x * 0.19 + angle,
+      (0.16 + 0.43 * (1 - build) + 0.04 * y) * (1 - align),
+      finalAngle,
       0,
       "XYZ",
     );
     // Each course descends as one piece, maintaining its proportions.
-    const fade = smooth(p, 0.796, 0.849);
+
     courses.forEach((g, i) => {
       const f = smooth(build, i * 0.216, 0.352 + i * 0.216);
       g.visible = f > 0.001;
       g.position.y = (1 - f) * (i === 0 ? 0 : 0.22);
       g.rotation.y = (1 - f) * (i % 2 ? -1 : 1) * 0.56;
       for (const m of materials[i]) {
-        m.opacity = smooth(f, 0, 0.52) * (1 - fade);
-        m.emissive.setRGB(fade * 0.62, fade * 0.31, fade * 0.1);
+        m.opacity = smooth(f, 0, 0.52);
       }
     });
     guide.geometry.setDrawRange(
@@ -255,6 +310,8 @@ export function makeMaquette(scene: T.Scene, bays: number) {
   return {
     draw,
     dispose() {
+      door.geometry.dispose();
+      door.material.dispose();
       meshes.forEach((m) => m.geometry.dispose());
       materials.flat().forEach((m) => m.dispose());
       guide.geometry.dispose();
