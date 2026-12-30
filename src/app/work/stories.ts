@@ -6,6 +6,34 @@ export type Story = {
 };
 
 export const STORIES: Record<string, Story> = {
+  anfield: {
+    intro:
+      "How much of the game can you see from fifteen rows back on the Kop? We built a 3D model of Anfield so you can take a seat and look around.",
+    colour: "#711c29",
+    sections: [
+      {
+        h: "Finding a seat",
+        ps: [
+          "We started with a dot for every seat. It looked great until you tried to pick one from a few hundred feet above Anfield.",
+          "Now a whole section lights up as you move across the ground. Click once and the camera comes down to the rows. Pick a seat and it turns towards the pitch.",
+        ],
+      },
+      {
+        h: "The view from the Kop",
+        ps: [
+          "Try row 15 behind the goal. You can see the net just in front of you. Save that view, then head up to the Main Stand near halfway.",
+          "Both pictures use the same zoom. Put them side by side and you can see just how much of the pitch opens up as you climb the stand.",
+        ],
+      },
+      {
+        h: "A night game",
+        ps: [
+          "We used street maps and photographs to build the area around the ground. Switch to Exterior and you can follow the lights along the streets as the camera circles the stands.",
+          "This is an independent studio concept. We’ve modelled the seats, numbers and sightlines for the demo. Check Liverpool FC’s seating plan before booking.",
+        ],
+      },
+    ],
+  },
   astro: {
     intro:
       "Pick the minute you were born. Somewhere in the world, the Sun was coming up. Elsewhere it was setting. Astro Ascendant lets you follow both lines around the world.",

@@ -18,6 +18,18 @@ export type Project = {
 
 export const ALL_PROJECTS: Project[] = [
   {
+    slug: "anfield",
+    name: "Anfield",
+    kind: "3D seat finder concept",
+    tags: ["sport", "3D", "concept"],
+    line: "Behind the goal or up by the halfway line? Pick two seats at Anfield and compare the views side by side.",
+    image: "/images/work/anfield.webp",
+    site: "/images/work/sites/anfield.webp",
+    alt: "Anfield under floodlights with the roof lifted to reveal the pitch and four stands",
+    url: "/anfield/",
+    previewLabel: "Try the seat finder",
+  },
+  {
     slug: "astro",
     name: "Astro Ascendant",
     kind: "Interactive astrology atlas",
