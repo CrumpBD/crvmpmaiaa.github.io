@@ -728,6 +728,20 @@ body.clean :is(#actions, #ticket) {
   }
 }
 
+/* In section mode the selectable stands are the primary action. */
+.sectional[data-mode='orbit'] #actions #compare {
+  background: #11151dc9;
+  color: white;
+  border: 1px solid #fff4;
+  font-weight: 550;
+}
+.sectional[data-mode='orbit'] #actions #compare:hover {
+  background: #262930;
+}
+.sectional[data-mode='orbit'] #actions #compare:after {
+  display: none;
+}
+
 </style></head>
 <body data-mode="map"><main id="app">
 <canvas id="stage" aria-label="Interactive 3D model of Anfield. Pick a stand, row and seat using the controls below."></canvas>
@@ -3483,8 +3497,10 @@ let trafficTime = 0
 
 // The section overview, row approach and eye-level view share one camera.
 // Section numbers are local identifiers for this concept.
+// Seat-specific links need an open bowl before the first camera pose.
+const startInSections = query.has('sections') || query.has('demo') || query.has('compare')
 let sectional = airborne(),
-  covered = query.has('exterior'),
+  covered = airborne() && (query.has('exterior') || !startInSections),
   coverMix = covered ? 1 : 0
 let lastOverview = null,
   lastSection = null,
@@ -3573,10 +3589,10 @@ function summary(item) {
     }
     $('ticketTitle').textContent = covered
       ? 'Anfield at night'
-      : 'Where would you sit?'
+      : 'Choose a section'
     $('ticketDetail').textContent = covered
       ? 'Drag to orbit the ground'
-      : 'Pick a section or compare two views'
+      : 'Select a block in the stands, then pick a seat'
     return
   }
   const { id, level, s } = sectionOf(item)
@@ -3602,8 +3618,8 @@ function sectionUI() {
   $('backLabel').textContent = mode === 'seat' ? 'Change seat' : 'All sections'
   $('primary').textContent = airborne()
     ? covered
-      ? 'Explore seats'
-      : 'Seat map'
+      ? 'Choose a section'
+      : 'Overhead map'
     : mode === 'block'
       ? 'View from seat'
       : eq(saved, selected)
@@ -3813,7 +3829,7 @@ function sectionLight() {
 }
 
 // A few pixels around a finger are part of the target on small screens.
-// The full map remains a separate route via the Seat map button or pitch.
+// The full map remains available through the separate Overhead map button.
 function pickSection(e) {
   const direct = hit(e.clientX, e.clientY)
   if (direct) return direct
@@ -4859,7 +4875,7 @@ canvas.onpointerup = (e) => {
     const item = pickSection(e)
     if (coverMix > 0.04) return
     if (item) chooseSection(item)
-    else openGround()
+    else flash('Choose a block in the stands to see its seats.')
     return
   }
   if (document.body.classList.contains('clean') && mode === 'seat') {

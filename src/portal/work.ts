@@ -25,7 +25,7 @@ export const ALL_PROJECTS: Project[] = [
     line: "Behind the goal or up by the halfway line? Pick two seats at Anfield and compare the views side by side.",
     image: "/images/work/anfield.webp",
     site: "/images/work/sites/anfield.webp",
-    alt: "Anfield under floodlights with the roof lifted to reveal the pitch and four stands",
+    alt: "Anfield at night with the roof in place and the red stadium exterior lit above the surrounding streets",
     url: "/anfield/",
     previewLabel: "Try the seat finder",
   },
