@@ -161,16 +161,20 @@ function toggle(){
  }
  start=performance.now();frame=requestAnimationFrame(tick)
 }
-// The local static server lacks byte ranges. A blob permits forward and reverse scrubbing.
+function mediaFile(video){
+ const mobile=matchMedia('(max-width: 850px)').matches||navigator.connection?.saveData||
+  (video.id==='bathFilm'&&matchMedia('(pointer: coarse)').matches)
+ return mobile&&video.dataset.mobile?video.dataset.mobile:video.dataset.file
+}
 async function attachMedia(video,file){
- if(video.dataset.mobile&&(matchMedia('(max-width: 850px)').matches||navigator.connection?.saveData))file=video.dataset.mobile
- if(['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
-  const response=await fetch(file)
-  if(!response.ok)throw Error('Could not load film')
-  const localURL=URL.createObjectURL(await response.blob())
-  video.src=localURL
-  addEventListener('pagehide',e=>{if(!e.persisted)URL.revokeObjectURL(localURL)})
- }else video.src=file
+ const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+ if(!local||file.startsWith('data:')){video.src=file;return}
+ // The local preview server lacks byte-range support.
+ const response=await fetch(file)
+ if(!response.ok)throw Error('Could not load film')
+ const url=URL.createObjectURL(await response.blob())
+ video.src=url
+ addEventListener('pagehide',e=>{if(!e.persisted)URL.revokeObjectURL(url)})
 }
 async function init(){
  if(filmMode){
@@ -185,7 +189,7 @@ async function init(){
    el('.controls').hidden=true
    wrap.style.height='100svh'
   })
-  await attachMedia(film,film.dataset.file)
+  await attachMedia(film,mediaFile(film))
  }else{
   const {makeScene}=await import('./scene.js')
   model=makeScene(el('canvas'))
@@ -285,22 +289,45 @@ async function loadBathroom(){
   }
   for(const event of ['loadedmetadata','loadeddata','canplay','playing','seeked'])bathFilm.addEventListener(event,decoded)
   // Never hide a decoded frame during a seek or a network stall.
-  let failed=false,attempt=0
+  let failed=false,attempt=0,objectURL=null
+  const file=mediaFile(bathFilm)
+  const direct=el('#bathDirect')
+  direct.href=file
+  function release(){
+   if(objectURL)URL.revokeObjectURL(objectURL)
+   objectURL=null
+  }
+  addEventListener('pagehide',e=>{if(!e.persisted)release()})
   function unavailable(){
    failed=true
+   direct.hidden=false
    cancelBath()
    build.textContent='Retry film'
    stageText.textContent='Film unavailable'
   }
   bathFilm.addEventListener('error',unavailable)
-  function connect(){
+  async function connect(){
    failed=false
-   return attachMedia(bathFilm,bathFilm.dataset.file)
+   direct.hidden=true
+   // Keep the short mobile film in one local buffer. Scrubbing and stage
+   // taps can then seek anywhere without waiting for another HTTP range.
+   if(file!==bathFilm.dataset.mobile)return attachMedia(bathFilm,file)
+   if(!objectURL){
+    const response=await fetch(file,{signal:AbortSignal.timeout?.(30000)})
+    if(response.status!==200)throw Error('Incomplete bathroom film')
+    const data=await response.blob()
+    const length=Number(response.headers.get('content-length'))
+    if(!data.size||(length&&data.size!==length))throw Error('Truncated bathroom film')
+    objectURL=URL.createObjectURL(data)
+   }
+   bathFilm.src=objectURL
+   bathFilm.load()
   }
-  const firstLoad=connect().catch(unavailable)
+  let connection=connect().catch(unavailable)
   return {
    video:bathFilm,
    get failed(){return failed},
+   unavailable,
    resize(){},
    render(s){
     if(!bathFilm.paused)return
@@ -312,13 +339,9 @@ async function loadBathroom(){
     const id=++attempt
     wanted=null
     try{
-     if(failed||bathFilm.error){
-      const retry=connect()
-      if(!bathFilm.src)await retry
-      else retry.catch(unavailable)
-     }else if(!bathFilm.src)await firstLoad
-     if(id!==attempt)return
-     // Keep play() in the tap handler even when metadata is still pending.
+     if(failed||bathFilm.error)connection=connect().catch(unavailable)
+     if(!bathFilm.src)await connection
+     if(id!==attempt||failed)return
      bathFilm.currentTime=from*seconds
      bathFilm.playbackRate=rate
      await bathFilm.play()
@@ -398,18 +421,27 @@ function playBath(index){
  build.textContent='Pause remodel'
  const video=to>from?room.video:null
  if(video)room.play(from,full?1:1.5)
- let progress=0,advanced=start
+ let progress=0,advanced=start,restarted=false
  function animate(now){
   // Only the film clock can advance forward playback. Buffering holds
   // the frame, the stage label and the page at the same position.
   if(video){
+   if(!video.src)advanced=now
    const position=video.ended?1:video.currentTime/(bathDuration/1000)
    const fraction=(position-from)/(to-from)
    if(fraction>progress&&video.readyState>=2&&!video.seeking){
     advanced=now
     progress=fraction
     if(build.textContent!=='Pause remodel')build.textContent='Pause remodel'
-   }else if(now-advanced>400&&build.textContent!=='Loading film…'){
+   }else if(video.src&&now-advanced>6000){
+    // A mobile browser can suspend a playing element without an error.
+    // Release the scroll lock and leave a working native playback option.
+    room.unavailable()
+    return
+   }else if(!restarted&&video.src&&now-advanced>1800&&(video.paused||video.readyState>=2)){
+    restarted=true
+    room.play(from+(to-from)*progress,full?1:1.5)
+   }else if((!video.src||now-advanced>400)&&build.textContent!=='Loading film…'){
     build.textContent='Loading film…'
    }
   }
@@ -418,7 +450,8 @@ function playBath(index){
   const v=from+(to-from)*f
   const y=section.offsetTop+bathLength()*v
   const offset=origin-section.offsetTop-bathLength()*from
-  scrollTo(0,Math.round(y+offset*(1-ease(Math.min(1,f*5)))))
+  const top=Math.round(y+offset*(1-ease(Math.min(1,f*5))))
+  if(Math.abs(scrollY-top)>.5)scrollTo(0,top)
   renderBath(v)
   if(f<1)timer=requestAnimationFrame(animate)
   else cancelBath()
@@ -515,5 +548,5 @@ const observe=new IntersectionObserver(entries=>{
  roomStep.hidden=bathTime.hidden=bathCanvas.hidden=build.hidden=true;stageText.textContent='3D unavailable. Showing the finished concept.'
  section.querySelector('figcaption span').textContent='AI illustration'
  })
-},{rootMargin:'1200px 0px'})
+},{rootMargin:'2000px 0px'})
 observe.observe(section)
