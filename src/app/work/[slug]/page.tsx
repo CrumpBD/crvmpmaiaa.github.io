@@ -91,7 +91,7 @@ export default async function ProjectPage({ params }: Props) {
                     {p.previewLabel ?? (slug === "offbeat" ? "Play Offbeat" : "Visit live site")} <Arrow />
                   </a>
                 ) : (
-                  <small>Private system · Sample data shown</small>
+                  <small>{p.previewLabel}</small>
                 )}
               </div>
             </div>

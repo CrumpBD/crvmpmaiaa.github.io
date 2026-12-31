@@ -34,6 +34,34 @@ export const STORIES: Record<string, Story> = {
       },
     ],
   },
+  "pete-fowler": {
+    intro:
+      "Pete Fowler once wondered if a litter bin in Bethnal Green was a portal to another dimension. We built a website about his work and put a way in.",
+    colour: "#242049",
+    sections: [
+      {
+        h: "Better with a UFO",
+        ps: [
+          "Pete used to sit on the beach with a pasty and paint the view. He’d look at the finished landscape and think it could do with a UFO.",
+          "Our site opens on the coast. As you get to that bit of the story, a tiny flying saucer crosses the horizon. Look down to scroll and you might miss it.",
+        ],
+      },
+      {
+        h: "The record crate",
+        ps: [
+          "For a lot of us, the first time we saw one of Pete’s characters was on a Super Furry Animals record. We put 23 sleeves in a crate you can flick through.",
+          "One person who knew those sleeves was Craig McCracken. When he was working on Foster’s Home for Imaginary Friends, he had Pete’s posters up in his office in Burbank. We found a shortcut there from east London.",
+        ],
+      },
+      {
+        h: "The shortcut to Burbank",
+        ps: [
+          "We modelled the Tower Hamlets bin right down to the little lock on the front. Drag it round and you’ll spot a spiral just inside the opening. Tap it and you’re through.",
+          "From Craig’s office it’s a short trip by yellow submarine to the KLF. Twenty-three seconds after you left, you’re back in Bethnal Green. There’s a döner kebab hanging from a tree now.",
+        ],
+      },
+    ],
+  },
   portugieser: {
     intro:
       "What sits beneath the dial of a mechanical watch? In this independent study of the IWC Portugieser Chronograph, you can take it apart with a scroll.",

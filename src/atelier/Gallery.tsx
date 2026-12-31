@@ -6,6 +6,7 @@ import { PORTFOLIO } from "@/portal/work";
 
 export const works = [
   "anfield",
+  "pete-fowler",
   "portugieser",
   "momos",
   "offbeat",
