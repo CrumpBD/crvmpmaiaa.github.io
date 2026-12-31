@@ -117,12 +117,15 @@ export function makeHall(
     arc = pi,
   ) => add(new T.TorusGeometry(r, t, 8, 56, arc), m, x, y, z);
   // The frame and its aperture share a tangent plane at each compass point.
-  // The ninth bay is the view back out of the model. Start close to its
+  // The extra bay is the view back out of the model. Start close to its
   // surface and turn into the first project, with no camera cut.
   const bays = images.length + 1;
   const step = (2 * pi) / bays;
-  const wall = 4 / Math.tan(step / 2);
   const span = 8;
+  const wall = span / 2 / Math.tan(step / 2);
+  // The original eight exhibits plus the entrance set the camera composition.
+  const referenceWall = span / 2 / Math.tan(pi / 9);
+  const drum = wall - 0.07;
   const sky = new T.MeshBasicMaterial({
     map: load("/atelier/01-daylight.webp"),
     side: T.DoubleSide,
@@ -144,7 +147,9 @@ export function makeHall(
   });
   // One distant valley behind all the fanlights. Window mullions move
   // across it in perspective as the visitor walks between the exhibits.
-  const panorama = new T.CylinderGeometry(16, 16, 23, 152, 1, true);
+  // Keep the backdrop behind the outer corners even as the rotunda grows.
+  const horizon = Math.hypot(wall, span / 2) + 4.3;
+  const panorama = new T.CylinderGeometry(horizon, horizon, 23, 152, 1, true);
   const landscapeUV = panorama.getAttribute("uv");
   for (let k = 0; k < landscapeUV.count; k++) {
     const u = landscapeUV.getX(k);
@@ -326,9 +331,10 @@ export function makeHall(
   }
   const navy = stone(0x1d3041),
     enamel = stone(0x24404a);
-  add(new T.CircleGeometry(12, 128), deep, 0, -0.035, 0, -pi / 2);
-  for (let row = 0; row < 10; row++) {
-    const count = row < 3 ? 24 : row < 6 ? 48 : 72;
+  const rows = Math.ceil(drum);
+  add(new T.CircleGeometry(rows + 1, 128), deep, 0, -0.035, 0, -pi / 2);
+  for (let row = 0; row < rows; row++) {
+    const count = 24 * (1 + Math.floor(row / 3));
     const step = (2 * pi) / count;
     for (let j = 0; j < count; j++) {
       add(
@@ -348,7 +354,8 @@ export function makeHall(
       );
     }
   }
-  for (const r of [3, 6, 8, 9]) {
+  for (let r = 3; r < rows; r++) {
+    if (r % 3 !== 0 && r < rows - 2) continue;
     add(
       new T.RingGeometry(r - 0.135, r + 0.135, 160),
       enamel,
@@ -361,7 +368,6 @@ export function makeHall(
     band(r + 0.13, 0.006, 0.024, gold);
   }
   // Continuous curved dado and gilded mouldings tie the bays together.
-  const drum = wall - 0.07;
   function cylinder(
     radius: number,
     y: number,
@@ -494,6 +500,10 @@ export function makeHall(
   scene.add(sunlight);
   const lantern = new T.PointLight(0xffdea9, 23, 11);
   scene.add(lantern);
+  // Preserve the fresco's apparent size and the lamp's offset from the
+  // current frame. Fixed viewing angles would crop the dome in a wider hall.
+  const domeScale = R / (referenceWall - 0.33);
+  const lampOffset = (0.32 * (referenceWall - 3.2)) / (wall - 3.2);
   function draw(p: number, aspect: number, entry: number) {
     camera.aspect = aspect;
     // A full turn around the central mosaic. Ease briefly at each picture.
@@ -508,10 +518,9 @@ export function makeHall(
       step;
     const glide = Math.sin(t * pi) ** 2;
     const lift = T.MathUtils.smoothstep(u, images.length - 1, images.length);
-    const tangent = Math.max(
-      0.78 + 0.08 * glide - 0.28 * lift,
-      (0.58 - 0.16 * lift) / aspect,
-    );
+    const tangent =
+      Math.max(0.78 + 0.08 * glide - 0.28 * lift, (0.58 - 0.16 * lift) / aspect) *
+      T.MathUtils.lerp(1, domeScale, lift);
     const close = Math.min(2.4 / aspect, (2.4 * 941) / 1672) / tangent;
     const radius =
       T.MathUtils.lerp(wall + 0.4 - close, wall - 4.75 - glide * 0.74, pull) *
@@ -533,9 +542,9 @@ export function makeHall(
     // Straighten the camera as it reaches the centre of the painted ceiling.
     camera.rotation.set(pitch + (pi / 2 - pitch) * lift, -turn, 0, "YXZ");
     lantern.position.set(
-      Math.sin(turn - 0.32) * (wall - 3.2),
+      Math.sin(turn - lampOffset) * (wall - 3.2),
       4.35 + lift * 6,
-      -Math.cos(turn - 0.32) * (wall - 3.2),
+      -Math.cos(turn - lampOffset) * (wall - 3.2),
     );
     renderer.render(scene, camera);
   }

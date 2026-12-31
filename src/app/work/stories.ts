@@ -97,6 +97,35 @@ export const STORIES: Record<string, Story> = {
       },
     ],
   },
+  "villa-sera": {
+    intro:
+      "We made up a house on Lake Como. Then we spent an unreasonable amount of time getting the camera through the front door.",
+    colour: "#8f4a38",
+    sections: [
+      {
+        h: "The long way in",
+        ps: [
+          "The quickest way to show someone the living room is to put a photo of it on the page. We wanted you to see where the room sits in the house, and how far it is from the sofa to the lake.",
+          "So we drew a floor plan and built Villa Sera in Three.js. We gave the camera a route over the pool, through the glass doors and past the red sofa. We could move a window, change the speed of a turn and try it again in the browser.",
+        ],
+      },
+      {
+        h: "The first film looked familiar",
+        ps: [
+          "We sent a recording of the flight to an AI video model. What came back looked almost exactly like our rough 3D model. Even the mountains still looked like folded paper.",
+          "The useful bit of that recording was the camera move. We kept it and made a separate set of images for the light, the timber, the plaster and the view outside. We gave HappyWan both sets of references.",
+          "We finished the flight through the front door first. Its opening frame gave us a target for the construction sequence. Its last frame gave us the starting point for the rest of the house.",
+        ],
+      },
+      {
+        h: "Stay for the view",
+        ps: [
+          "The film above takes 21 seconds. In the tour you can sit in the kitchen for as long as you like. Each click plays the next stretch of film, and you can click again halfway through a move or go back a room.",
+          "Head out through the bedroom onto the terrace. By the time you get there, the lights are coming on across the lake.",
+        ],
+      },
+    ],
+  },
   portugieser: {
     intro:
       "What sits beneath the dial of a mechanical watch? In this independent study of the IWC Portugieser Chronograph, you can take it apart with a scroll.",

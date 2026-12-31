@@ -499,3 +499,31 @@ html:has(.viewer[open]) {
   scroll-margin-top: 6rem;
   margin-bottom: clamp(3.4rem, 7vw, 8rem);
 }
+
+.villaFilm {
+  margin: 0 var(--margin);
+}
+.villaFilm video {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--mount);
+}
+.villaFilm figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding-top: 1rem;
+  font-size: clamp(0.95rem, 1.06vw, 1.12rem);
+}
+.villaFilm a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  border-bottom: 1px solid;
+}
+.villaFilm a:hover {
+  color: #884122;
+}

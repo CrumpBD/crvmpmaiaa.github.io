@@ -123,7 +123,28 @@ export default async function ProjectPage({ params }: Props) {
               </div>
             </div>
           </header>
-          {slug === "ucl" ? (
+          {slug === "villa-sera" ? (
+            <figure className="villaFilm">
+              <video
+                controls
+                muted
+                playsInline
+                preload="metadata"
+                width={1600}
+                height={900}
+                poster="/villa-sera/poster.webp"
+                src="/villa-sera/before-after.mp4"
+                aria-label="Villa Sera before and after, from construction to the lake"
+                aria-describedby="villa-caption"
+              />
+              <figcaption id="villa-caption">
+                <span>3D model on the left, finished film on the right. 21 seconds, silent.</span>
+                <a href="/villa-sera/media/forward60.mp4" target="_blank" rel="noreferrer">
+                  Watch the finished film at 60 fps <Arrow />
+                </a>
+              </figcaption>
+            </figure>
+          ) : slug === "ucl" ? (
             <ShiftStory poster={p.site} alt={p.alt} />
           ) : (
             <ProjectPreview name={p.name} site={p.site} alt={p.alt} mobile={p.image} app={false} />

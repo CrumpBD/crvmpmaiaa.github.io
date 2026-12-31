@@ -55,6 +55,18 @@ export const ALL_PROJECTS: Project[] = [
     previewLabel: "Open the full site with a password",
   },
   {
+    slug: "villa-sera",
+    name: "Villa Sera",
+    kind: "Interactive villa tour",
+    tags: ["architecture", "3D", "AI film"],
+    line: "Start with a floor plan. Put the roof on, cross the pool and follow the last of the sun through a villa on Lake Como.",
+    image: "/images/work/villa-sera.webp",
+    site: "/images/work/sites/villa-sera.webp",
+    alt: "A rose-coloured villa with green shutters and a pool overlooking Lake Como",
+    url: "/villa-sera/",
+    previewLabel: "Take the tour",
+  },
+  {
     slug: "portugieser",
     name: "IWC Portugieser Chronograph",
     short: "IWC Portugieser",
