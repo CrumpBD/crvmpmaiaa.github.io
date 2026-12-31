@@ -264,17 +264,15 @@ let room,last=-1,timer=0,bathTarget=-1,loadingRoom=false
 const bathFilm=el('#bathFilm')
 async function loadBathroom(){
  if(bathFilm.dataset.file&&filmMode&&bathView!=='model'){
-  // Some mobile browsers defer decoding until the first tap. Keep the
-  // controls and stage stills independent of the video loading events.
+  // Show the opening frame while mobile browsers wait for a tap to decode.
   bathStops=filmedStops
   bathCanvas.hidden=true
   bathFilm.hidden=false
   bathFilm.muted=true
   bathFilm.preload='auto'
   section.querySelector('figcaption span').textContent='AI concept'
-  const surface=el('.room')
   const seconds=bathDuration/1000
-  let wanted=null,poster=-1
+  let wanted=null
   function flush(){
    if(wanted===null||bathFilm.error||!bathFilm.readyState||bathFilm.seeking||!bathFilm.paused)return
    const target=wanted
@@ -286,27 +284,47 @@ async function loadBathroom(){
    if(!bathFilm.error&&bathFilm.readyState>=2&&!bathFilm.seeking)bathFilm.dataset.frame=''
   }
   for(const event of ['loadedmetadata','loadeddata','canplay','playing','seeked'])bathFilm.addEventListener(event,decoded)
-  const showStill=()=>bathFilm.removeAttribute('data-frame')
-  for(const event of ['emptied','error','waiting'])bathFilm.addEventListener(event,showStill)
-  attachMedia(bathFilm,bathFilm.dataset.file).catch(showStill)
+  // Never hide a decoded frame during a seek or a network stall.
+  let failed=false,attempt=0
+  function unavailable(){
+   failed=true
+   cancelBath()
+   build.textContent='Retry film'
+   stageText.textContent='Film unavailable'
+  }
+  bathFilm.addEventListener('error',unavailable)
+  function connect(){
+   failed=false
+   return attachMedia(bathFilm,bathFilm.dataset.file)
+  }
+  const firstLoad=connect().catch(unavailable)
   return {
    video:bathFilm,
+   get failed(){return failed},
    resize(){},
    render(s){
-    const i=filmedStops.findLastIndex((v,i)=>i===0||s>=(v+filmedStops[i-1])/2)
-    if(i!==poster){
-     poster=i
-     surface.style.backgroundPosition=(i%5)*25+'% '+(i<5?0:100)+'%'
-    }
     if(!bathFilm.paused)return
     wanted=Math.min(s*seconds,seconds-.002)
     flush()
    },
-   play(from,rate){
+   cancel(){attempt++},
+   async play(from,rate){
+    const id=++attempt
     wanted=null
-    if(bathFilm.readyState)bathFilm.currentTime=from*seconds
-    bathFilm.playbackRate=rate
-    bathFilm.play().catch(e=>{if(e.name!=='AbortError')showStill()})
+    try{
+     if(failed||bathFilm.error){
+      const retry=connect()
+      if(!bathFilm.src)await retry
+      else retry.catch(unavailable)
+     }else if(!bathFilm.src)await firstLoad
+     if(id!==attempt)return
+     // Keep play() in the tap handler even when metadata is still pending.
+     bathFilm.currentTime=from*seconds
+     bathFilm.playbackRate=rate
+     await bathFilm.play()
+    }catch{
+     if(id===attempt)unavailable()
+    }
    }
   }
  }
@@ -319,14 +337,14 @@ function renderBath(v){
  last=s;room.render(room.video?s:modelTime(s))
  updateBathButtons()
  const i=bathStops.findIndex(n=>s<=n+.001)
- const name=room.video&&s>=.999?'Bathroom complete':steps[i]
+ const name=room.failed?'Film unavailable':room.video&&s>=.999?'Bathroom complete':steps[i]
  if(stageText.textContent!==name)stageText.textContent=name
  roomStep.toggleAttribute('data-replay',s>=.999)
  const action=s>=.999?(reduced.matches?'Show original bathroom':'Replay remodel'):'Next bathroom stage'
  if(roomStep.getAttribute('aria-label')!==action)roomStep.setAttribute('aria-label',action)
  bathTime.value=Math.round(1000*s)
  bathTime.setAttribute('aria-valuetext',steps[i])
- if(!timer)build.textContent=s>=.999?'Replay remodel':s>.001?'Resume remodel':'Play remodel'
+ if(!timer)build.textContent=room.failed?'Retry film':s>=.999?'Replay remodel':s>.001?'Resume remodel':'Play remodel'
 }
 // Comparison controls are independent of the scroll and remodel playhead.
 const views=[...document.querySelectorAll('#comparison nav button')]
@@ -359,9 +377,10 @@ function bathScroll(){
  if(Math.abs(f-last)>.0006)renderBath(f)
 }
 function cancelBath(){
+ room?.cancel?.()
  if(room?.video&&!room.video.paused)room.video.pause()
  cancelAnimationFrame(timer);timer=0;bathTarget=-1
- build.textContent=last>=.999?'Replay remodel':last>.001?'Resume remodel':'Play remodel'
+ build.textContent=room?.failed?'Retry film':last>=.999?'Replay remodel':last>.001?'Resume remodel':'Play remodel'
  updateBathButtons()
 }
 function updateBathButtons(){
@@ -377,24 +396,24 @@ function playBath(index){
  const origin=full&&from===0?section.offsetTop:scrollY
  bathTarget=full?-1:index
  build.textContent='Pause remodel'
- let video=to>from&&!room.video?.error?room.video:null
+ const video=to>from?room.video:null
  if(video)room.play(from,full?1:1.5)
  let progress=0,advanced=start
  function animate(now){
-  // If playback is denied or stalls, continue from the same stage by clock.
+  // Only the film clock can advance forward playback. Buffering holds
+  // the frame, the stage label and the page at the same position.
   if(video){
    const position=video.ended?1:video.currentTime/(bathDuration/1000)
    const fraction=(position-from)/(to-from)
-   if(fraction>progress&&video.readyState>=2){
+   if(fraction>progress&&video.readyState>=2&&!video.seeking){
     advanced=now
     progress=fraction
-   }else if(video.error||video.paused||now-advanced>700){
-    video.pause()
-    video.removeAttribute('data-frame')
-    video=null
+    if(build.textContent!=='Pause remodel')build.textContent='Pause remodel'
+   }else if(now-advanced>400&&build.textContent!=='Loading film…'){
+    build.textContent='Loading film…'
    }
   }
-  const f=duration===0?1:Math.max(0,Math.min(1,progress+(video?0:(now-advanced)/duration)))
+  const f=duration===0?1:Math.max(0,Math.min(1,video?progress:(now-start)/duration))
   if(f===1&&video)video.pause()
   const v=from+(to-from)*f
   const y=section.offsetTop+bathLength()*v
