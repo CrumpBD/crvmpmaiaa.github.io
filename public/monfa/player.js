@@ -9,6 +9,8 @@ const film=el('#film'),filmStep=el('#filmStep'),modeLink=el('.modeLink')
 const params=new URLSearchParams(location.search)
 const filmMode=params.get('film')!=='0'
 const kitchenPreview=params.get('kitchen')==='1'
+const bufferedHero=filmMode&&!!film.dataset.mobile&&mediaFile(film)===film.dataset.mobile
+let heroBuffer=null,shownSecond=0
 const routeTime=x=>x<.435?x*.604/.435:x<.603?.604+(x-.435)*.176/.168:.78+(x-.603)*.22/.397
 // Seconds measured in the silent, joined film. The kitchen moves at 15 source frames per second.
 const filmStops=[0,2.33,3.95,5.96,8.9,12,15.03,19.84,23.2]
@@ -31,7 +33,10 @@ if(filmMode){
  film.hidden=false
  film.muted=true
  film.preload='auto'
- film.poster=film.dataset.poster
+ if(bufferedHero){
+  el('#view').style.background='url("'+film.dataset.poster+'") center 61% / cover'
+  film.style.opacity='0'
+ }else film.poster=film.dataset.poster
 }else{
  wrap.classList.remove('filmMode')
  el('.controls').hidden=false
@@ -58,12 +63,13 @@ function useScrubbing(){
 }
 function updateFilmStage(s){
  // Hold briefly, then fade with the excavation. Seeking backwards restores the mark.
- const seconds=t*filmDuration
+ const seconds=bufferedHero?shownSecond:t*filmDuration
+ if(bufferedHero)s=filmStarts.findLastIndex(n=>seconds>=n-.001)
  const fade=(seconds-.65)/(filmStops[1]-.65)
  const opacity=fade>=1?0:fade<=0?1:1-ease(fade)
  if(openingMark.style.opacity!==String(opacity))openingMark.style.opacity=opacity
- const done=t>=.999
- const name=done?'Kitchen complete':labels[s]
+ const done=seconds>=filmDuration-.04
+ const name=bufferedHero&&!film.dataset.frame?'Loading build…':done?'Kitchen complete':labels[s]
  if(stageName.textContent!==name)stageName.textContent=name
  const target=fastStop<0?nextIndex(targets,t):fastStop+1
  const action=done?'Replay film':target<targets.length&&target>=0?'Next stage, '+labels[target]:'Finishing the kitchen'
@@ -92,6 +98,47 @@ function flushFilm(){
  const target=requestedSecond
  requestedSecond=null
  if(Math.abs(film.currentTime-target)>.009)film.currentTime=target
+}
+// Mobile browsers may leave the poster visible while a seek is pending.
+// Keep the mark and caption with the last decoded frame, not the scroll target.
+function heroFrame(seconds){
+ if(!Number.isFinite(seconds)||film.error||film.readyState<2)return
+ if(!film.dataset.frame){
+  film.dataset.frame='yes'
+  film.style.opacity='1'
+ }
+ shownSecond=seconds
+ updateFilmStage()
+}
+function watchHero(){
+ if(film.requestVideoFrameCallback){
+  const present=(_,frame)=>{
+   heroFrame(frame.mediaTime)
+   film.requestVideoFrameCallback(present)
+  }
+  film.requestVideoFrameCallback(present)
+ }
+ // Some browsers skip the frame callback on a paused video's first seek.
+ for(const event of ['loadeddata','timeupdate','seeked','canplay'])film.addEventListener(event,()=>{
+  if(!film.seeking&&(!film.requestVideoFrameCallback||film.paused||!film.dataset.frame))heroFrame(film.currentTime)
+ })
+}
+async function bufferHero(){
+ const file=film.dataset.mobile
+ try{
+  // Like the bathroom, fetch one complete MP4 before seeking. No per-seek
+  // byte requests, including when scrolling before the first frame loads.
+  const response=await fetch(file,{signal:AbortSignal.timeout?.(30000)})
+  if(response.status!==200)throw Error('Incomplete hero film')
+  const data=await response.blob(),bytes=Number(response.headers.get('content-length'))
+  if(!data.size||(bytes&&data.size!==bytes))throw Error('Truncated hero film')
+  const url=URL.createObjectURL(data)
+  addEventListener('pagehide',e=>{if(!e.persisted)URL.revokeObjectURL(url)})
+  film.src=url
+ }catch{
+  film.src=file
+ }
+ film.load()
 }
 function showFilm(x){
  if(playing&&destination<0&&!scrubbing)return
@@ -137,6 +184,7 @@ function stop(){
 function tick(now){
  let x=at+(now-start)/35800
  if(filmMode){
+  if(bufferedHero&&!film.readyState){frame=requestAnimationFrame(tick);return}
   x=film.ended?1:film.currentTime/filmDuration
   if(scrubbing){
    const elapsed=Math.max(0,Math.min(80,now-previousTick))
@@ -183,8 +231,10 @@ function step(forward){
  const cursor=destination<0?t:targets[destination]
  seek((forward?nextIndex:prevIndex)(targets,cursor))
 }
-function startFilm(){
+async function startFilm(){
  const id=++run
+ if(heroBuffer&&!film.src)await heroBuffer
+ if(id!==run||!playing)return
  lastAdvance=performance.now()
  scrubbing=false
  requestedSecond=null
@@ -211,7 +261,7 @@ function toggle(automatic=false){
 }
 function mediaFile(video){
  const mobile=matchMedia('(max-width: 850px)').matches||navigator.connection?.saveData||
-  (video.id==='bathFilm'&&matchMedia('(pointer: coarse)').matches)
+  matchMedia('(pointer: coarse)').matches
  return mobile&&video.dataset.mobile?video.dataset.mobile:video.dataset.file
 }
 async function attachMedia(video,file){
@@ -237,7 +287,10 @@ async function init(){
    el('.controls').hidden=true
    wrap.style.height='100svh'
   })
-  await attachMedia(film,mediaFile(film))
+  if(bufferedHero){
+   watchHero()
+   heroBuffer=bufferHero()
+  }else await attachMedia(film,mediaFile(film))
  }else{
   const {makeScene}=await import('./scene.js')
   model=makeScene(el('canvas'))
@@ -250,7 +303,13 @@ async function init(){
    if(e.key==='ArrowLeft'){e.preventDefault();step(false)}
   }
  }
- function sync(){if(!playing&&length()){const v=Math.min(1,scrollY/length());if(Math.abs(v-t)>.00035)draw(v)}}
+ function sync(){
+  if(playing&&bufferedHero&&!film.readyState&&scrollY>1)stop()
+  if(!playing&&length()){
+   const v=Math.min(1,scrollY/length())
+   if(Math.abs(v-t)>.00035)draw(v)
+  }
+ }
  function resize(){model?.resize();draw(t);sync()}
  new ResizeObserver(resize).observe(el('#view'));resize()
  addEventListener('scroll',sync,{passive:true})
