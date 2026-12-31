@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Pete Fowler · From the Isles of Scilly to Monsterism Island</title>
+    <link rel="icon" href="data:," />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #fff8df;
+        color: #15182f;
+        font:
+          650 18px/1.25 system-ui,
+          sans-serif;
+      }
+      main {
+        display: flex;
+        min-height: 100svh;
+        flex-direction: column;
+      }
+      .islands {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #acd4e4 url(/petefowler/scilly.webp) 40% center / cover;
+        overflow: hidden;
+        border-bottom: 4px solid;
+      }
+      h1 {
+        width: min(55vw, 105svh);
+        margin: 0;
+        transform: rotate(-6deg);
+      }
+      h1 img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      canvas {
+        width: min(45vw, 69svh);
+        height: auto;
+        margin-right: 2vw;
+      }
+      .entry {
+        padding: 25px 20px 15px;
+        text-align: center;
+      }
+      form {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 14px;
+      }
+      input,
+      button {
+        color: inherit;
+        min-width: 0;
+        border: 3px solid;
+        font: inherit;
+        padding: 13px 21px;
+        border-radius: 40px;
+      }
+      input {
+        width: min(15em, 32vw);
+        background: white;
+        letter-spacing: 0.18em;
+      }
+      button {
+        cursor: pointer;
+        background: #ffcf41;
+        box-shadow: 0 4px #15182f;
+        font-weight: 850;
+      }
+      button:hover {
+        background: #fa90bd;
+      }
+      button:active {
+        transform: translateY(3px);
+        box-shadow: none;
+      }
+      button:disabled {
+        cursor: wait;
+      }
+      :focus-visible {
+        outline: 3px solid #b32b6b;
+        outline-offset: 3px;
+      }
+      small {
+        display: block;
+        text-wrap: balance;
+        margin-top: 18px;
+        font-size: 12px;
+        font-weight: 500;
+      }
+      a {
+        color: inherit;
+        white-space: nowrap;
+        text-underline-offset: 0.17em;
+      }
+      p {
+        font-size: 16px;
+        margin: 16px 0 0;
+      }
+      p:empty {
+        display: none;
+      }
+      @media (max-aspect-ratio: 1/1) {
+        .islands {
+          flex-direction: column;
+        }
+        h1 {
+          width: min(89vw, 47svh);
+        }
+        canvas {
+          width: min(80vw, 43svh);
+          margin: 0;
+        }
+      }
+      @media (max-width: 680px) {
+        .entry {
+          padding: 17px 16px 12px;
+        }
+        form {
+          flex-wrap: wrap;
+          gap: 10px;
+        }
+        label {
+          width: 100%;
+          font-size: 16px;
+        }
+        input,
+        button {
+          padding: 11px 14px;
+          font-size: 16px;
+        }
+        input {
+          width: min(44vw, 190px);
+        }
+        small {
+          margin-top: 16px;
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="islands">
+        <h1><img width="1540" height="900" src="/petefowler/name.webp" alt="Pete Fowler" /></h1>
+        <canvas width="1100" height="1100" aria-hidden="true"></canvas>
+      </div>
+      <div class="entry">
+        <form>
+          <label for="code">Preview password</label>
+          <input id="code" type="password" inputmode="numeric" autocomplete="current-password" required />
+          <button disabled>Enter site →</button>
+        </form>
+        <p role="status" aria-live="polite"></p>
+        <noscript>Please enable JavaScript to open the preview.</noscript>
+        <small
+          >Unofficial fan project ·
+          <a href="https://commons.wikimedia.org/wiki/File:Bench_with_a_view_-_Flickr_-_NSPaul.jpg"
+            >Beach photo by NSPaul</a
+          >, cropped · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small
+        >
+      </div>
+    </main>
+    <script type="module" src="/petefowler/eye.js"></script>
+    <script src="/petefowler/preview.js"></script>
+  </body>
+</html>

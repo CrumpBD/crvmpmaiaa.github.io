@@ -36,28 +36,35 @@ export const STORIES: Record<string, Story> = {
   },
   "pete-fowler": {
     intro:
-      "Pete Fowler once wondered if a litter bin in Bethnal Green was a portal to another dimension. We built a website about his work and put a way in.",
+      "You might have met one of Pete Fowler’s characters on a record sleeve, on a toy shelf or halfway up a water tower. We made an unofficial fan site that takes you from his first landscapes to the world of Monsterism.",
     colour: "#242049",
     sections: [
       {
-        h: "Better with a UFO",
+        h: "Down to the beach",
         ps: [
           "Pete used to sit on the beach with a pasty and paint the view. He’d look at the finished landscape and think it could do with a UFO.",
-          "Our site opens on the coast. As you get to that bit of the story, a tiny flying saucer crosses the horizon. Look down to scroll and you might miss it.",
+          "Press Play and the fog lifts over the Isles of Scilly. Just as Pete gets to the bit about the UFO, a tiny saucer crosses the horizon. Scroll or tap at any point to take over.",
         ],
       },
       {
-        h: "The record crate",
+        h: "It’s Gruff",
         ps: [
-          "For a lot of us, the first time we saw one of Pete’s characters was on a Super Furry Animals record. We put 23 sleeves in a crate you can flick through.",
-          "One person who knew those sleeves was Craig McCracken. When he was working on Foster’s Home for Imaginary Friends, he had Pete’s posters up in his office in Burbank. We found a shortcut there from east London.",
+          "Pete kept drawing people with mobile phones. Gruff Rhys noticed, and phones became a theme on the next Super Furry Animals album, Guerrilla. Pick up the little phone on the page to read Gruff’s account.",
+          "We put 23 sleeves in a record crate. Flick through them, pull one out for a closer look, then meet a few of the people who took those pictures home. Craig McCracken knew the sleeves and had Pete’s posters up in his office while he worked on Foster’s Home for Imaginary Friends.",
         ],
       },
       {
-        h: "The shortcut to Burbank",
+        h: "Off the shelf",
         ps: [
-          "We modelled the Tower Hamlets bin right down to the little lock on the front. Drag it round and you’ll spot a spiral just inside the opening. Tap it and you’re through.",
-          "From Craig’s office it’s a short trip by yellow submarine to the KLF. Twenty-three seconds after you left, you’re back in Bethnal Green. There’s a döner kebab hanging from a tree now.",
+          "The first Monsterism figures take us to a London shop where two students, Mike and Katie from TADO, saw designer toys for the first time. Their story sits alongside the line-up that caught their eye.",
+          "Pete talks about sound affecting the colours he uses. We gave that part of the site a keyboard. Every key plays a note, changes the colour of the page and brings up a different line from Pete.",
+        ],
+      },
+      {
+        h: "Back in Cardiff",
+        ps: [
+          "A crow fills the screen. Scroll along the hills and the picture starts to bend. As the camera pulls back, the edges meet around the water tower at Cardiff Central.",
+          "From the platform you can wander through 24 works, catch up with Pete’s hand-drawn comic and have a go at drawing a monster yourself. We left a blank page for you.",
         ],
       },
     ],

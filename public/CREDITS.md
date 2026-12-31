@@ -25,3 +25,7 @@ Every third party asset used on this site, with its licence. Kept current by the
 
 - **Marble 01** from Poly Haven (https://polyhaven.com/a/marble_01), CC0. Used on the service cards.
 
+
+## Pete Fowler
+
+- [Bench with a view](https://commons.wikimedia.org/wiki/File:Bench_with_a_view_-_Flickr_-_NSPaul.jpg) by Paul (NSPaul), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Resized and cropped for the Isles of Scilly preview and portfolio cover, with title lettering and a canvas illustration overlaid.
