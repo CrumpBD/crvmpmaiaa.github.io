@@ -226,7 +226,9 @@ dialog button:hover{color:#ff6367}
 .reviews figcaption,.comparisonCaption{display:block;font-size:15px;margin-top:14px}
 .reviews cite{font-style:normal;font-weight:600}
 #remodel nav,#comparison nav{align-items:baseline}
-.room{background:#383838}
+/* Ten frames from the film keep the room visible even when mobile video is suspended. */
+.room{background:#383838 url(bath-stages.webp) 0 0/500% 200% no-repeat}
+#bathFilm:not([data-frame]){opacity:0}
 #build,#comparison button{min-height:44px}
 #build{min-width:9.1em;text-align:left}
 #bathTime{display:block;width:min(100%,376px);height:30px;accent-color:var(--action);margin-top:10px}
@@ -503,5 +505,5 @@ body:not([data-ready]) .filmMode .modeLink[href="?film=1"]{visibility:hidden}
 </div></section></main>
 <footer><svg class="wordmark" viewBox="155 138 680 220" role="img" aria-label="Monfa Developments"><use href="#monfaMark"/></svg><a href="#path">Back to the garden</a>
 <a class="credit" href="https://builddifferent.dev/" target="_blank" rel="noopener noreferrer">Dev by <b>Build Different</b><svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 14 14 2M3 2h11v11" stroke="currentColor" stroke-width="2"/></svg></a></footer>
-<script type="module" src="player.js"></script>
+<script type="module" src="player.js?v=2"></script>
 </body></html>

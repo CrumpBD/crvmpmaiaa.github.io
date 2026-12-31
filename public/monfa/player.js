@@ -264,42 +264,51 @@ let room,last=-1,timer=0,bathTarget=-1,loadingRoom=false
 const bathFilm=el('#bathFilm')
 async function loadBathroom(){
  if(bathFilm.dataset.file&&filmMode&&bathView!=='model'){
-  try{
-   bathFilm.preload='auto'
-   await attachMedia(bathFilm,bathFilm.dataset.file)
-   if(bathFilm.readyState<2)await new Promise((resolve,reject)=>{
-    bathFilm.onloadeddata=resolve
-    bathFilm.onerror=reject
-    if(bathFilm.error)reject(bathFilm.error)
-   })
-   bathStops=filmedStops
-   bathCanvas.hidden=true
-   bathFilm.hidden=false
-   section.querySelector('figcaption span').textContent='AI concept'
-   let wanted=null
-   function flush(){
-    if(wanted===null||bathFilm.seeking||!bathFilm.paused)return
-    const target=wanted
-    wanted=null
-    if(Math.abs(bathFilm.currentTime-target)>.006)bathFilm.currentTime=target
-   }
-   bathFilm.onseeked=flush
-   return {
-    video:bathFilm,
-    resize(){},
-    render(s){
-     if(!bathFilm.paused)return
-     wanted=Math.min(s*bathFilm.duration,bathFilm.duration-.002)
-     flush()
-    },
-    play(from,rate){
-     wanted=null
-     bathFilm.currentTime=from*bathFilm.duration
-     bathFilm.playbackRate=rate
-     bathFilm.play().catch(e=>{if(e.name!=='AbortError')cancelBath()})
+  // Some mobile browsers defer decoding until the first tap. Keep the
+  // controls and stage stills independent of the video loading events.
+  bathStops=filmedStops
+  bathCanvas.hidden=true
+  bathFilm.hidden=false
+  bathFilm.muted=true
+  bathFilm.preload='auto'
+  section.querySelector('figcaption span').textContent='AI concept'
+  const surface=el('.room')
+  const seconds=bathDuration/1000
+  let wanted=null,poster=-1
+  function flush(){
+   if(wanted===null||bathFilm.error||!bathFilm.readyState||bathFilm.seeking||!bathFilm.paused)return
+   const target=wanted
+   wanted=null
+   if(Math.abs(bathFilm.currentTime-target)>.006)bathFilm.currentTime=target
+  }
+  function decoded(){
+   flush()
+   if(!bathFilm.error&&bathFilm.readyState>=2&&!bathFilm.seeking)bathFilm.dataset.frame=''
+  }
+  for(const event of ['loadedmetadata','loadeddata','canplay','playing','seeked'])bathFilm.addEventListener(event,decoded)
+  const showStill=()=>bathFilm.removeAttribute('data-frame')
+  for(const event of ['emptied','error','waiting'])bathFilm.addEventListener(event,showStill)
+  attachMedia(bathFilm,bathFilm.dataset.file).catch(showStill)
+  return {
+   video:bathFilm,
+   resize(){},
+   render(s){
+    const i=filmedStops.findLastIndex((v,i)=>i===0||s>=(v+filmedStops[i-1])/2)
+    if(i!==poster){
+     poster=i
+     surface.style.backgroundPosition=(i%5)*25+'% '+(i<5?0:100)+'%'
     }
+    if(!bathFilm.paused)return
+    wanted=Math.min(s*seconds,seconds-.002)
+    flush()
+   },
+   play(from,rate){
+    wanted=null
+    if(bathFilm.readyState)bathFilm.currentTime=from*seconds
+    bathFilm.playbackRate=rate
+    bathFilm.play().catch(e=>{if(e.name!=='AbortError')showStill()})
    }
-  }catch{bathFilm.hidden=true}
+  }
  }
  const {makeScene}=await import('./scene.js')
  return makeScene(bathCanvas)
@@ -368,11 +377,24 @@ function playBath(index){
  const origin=full&&from===0?section.offsetTop:scrollY
  bathTarget=full?-1:index
  build.textContent='Pause remodel'
- const video=to>from?room.video:null
+ let video=to>from&&!room.video?.error?room.video:null
  if(video)room.play(from,full?1:1.5)
+ let progress=0,advanced=start
  function animate(now){
-  const elapsed=video?(video.ended?1:video.currentTime/video.duration)-from:null
-  const f=duration===0?1:Math.max(0,Math.min(1,video?elapsed/(to-from):(now-start)/duration))
+  // If playback is denied or stalls, continue from the same stage by clock.
+  if(video){
+   const position=video.ended?1:video.currentTime/(bathDuration/1000)
+   const fraction=(position-from)/(to-from)
+   if(fraction>progress&&video.readyState>=2){
+    advanced=now
+    progress=fraction
+   }else if(video.error||video.paused||now-advanced>700){
+    video.pause()
+    video.removeAttribute('data-frame')
+    video=null
+   }
+  }
+  const f=duration===0?1:Math.max(0,Math.min(1,progress+(video?0:(now-advanced)/duration)))
   if(f===1&&video)video.pause()
   const v=from+(to-from)*f
   const y=section.offsetTop+bathLength()*v
@@ -474,5 +496,5 @@ const observe=new IntersectionObserver(entries=>{
  roomStep.hidden=bathTime.hidden=bathCanvas.hidden=build.hidden=true;stageText.textContent='3D unavailable. Showing the finished concept.'
  section.querySelector('figcaption span').textContent='AI illustration'
  })
-},{rootMargin:'200px'})
+},{rootMargin:'1200px 0px'})
 observe.observe(section)
