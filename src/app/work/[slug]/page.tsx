@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TopBar } from "@/app/TopBar";
-import { shareCard } from "@/app/site";
+import { SITE_URL, shareCard } from "@/app/site";
 import { Arrow } from "@/atelier/Arrow";
 import { Contact } from "@/atelier/Contact";
 import { ALL_PROJECTS, PORTFOLIO } from "@/portal/work";
@@ -24,10 +24,15 @@ export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   const p = ALL_PROJECTS.find((x) => x.slug === slug);
   if (!p) return { title: "Work, Build Different" };
-  const title = `${p.name}, Build Different`;
+  const title = slug === "monfa"
+    ? "Monfa Developments | Liverpool construction web design | Build Different"
+    : `${p.name}, Build Different`;
   const description = STORIES[p.slug].intro;
   return {
     title,
+    ...(slug === "monfa" && {
+      twitter: { card: "summary_large_image" as const, title, description, images: ["/monfa/share.jpg"] },
+    }),
     ...(p.archived && { robots: { index: false } }),
     description,
     alternates: { canonical: `/work/${p.slug}/` },
@@ -68,6 +73,28 @@ export default async function ProjectPage({ params }: Props) {
       <TopBar />
       <main>
         <article>
+          {slug === "monfa" && (
+            <script type="application/ld+json" dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "WebPage",
+                url: SITE_URL + "/work/monfa/",
+                name: p.name + " website concept",
+                description: story.intro,
+                image: SITE_URL + p.site,
+                inLanguage: "en-GB",
+                isPartOf: { "@id": SITE_URL + "/#website" },
+                author: { "@id": SITE_URL + "/#business" },
+                breadcrumb: {
+                  "@type": "BreadcrumbList",
+                  itemListElement: ["Home", "Work", p.name].map((name, i) => ({
+                    "@type": "ListItem", position: i + 1, name,
+                    item: SITE_URL + ["/", "/work/", "/work/monfa/"][i],
+                  })),
+                },
+              }).replace(/</g, "\\u003c"),
+            }} />
+          )}
           <header className="caseHead">
             <div className="caseMeta">
               <Link href="/work/" prefetch={false}>

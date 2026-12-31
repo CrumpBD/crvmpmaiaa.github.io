@@ -34,6 +34,34 @@ export const STORIES: Record<string, Story> = {
       },
     ],
   },
+  monfa: {
+    intro:
+      "A website concept for Monfa Developments in Liverpool. Scroll through a kitchen extension, then see what a walk-in shower changes in a small bathroom.",
+    colour: "#971f24",
+    sections: [
+      {
+        h: "Start in the garden",
+        ps: [
+          "The first thing you see is the back of a terrace. Keep an eye on the old kitchen door as the foundations go in. It gives you a feel for how far the new room reaches into the garden.",
+          "You can let the film run or take it a stage at a time. Tap to speed through the brickwork, then scroll back to see how the roof lantern went in.",
+        ],
+      },
+      {
+        h: "Through the doors",
+        ps: [
+          "We tried putting the kitchen on the far wall. From the garden you could see every cupboard, but there was hardly any room left for an island.",
+          "Moving the green units to the left gave us somewhere to take the camera. It turns as you come through the doors, then follows the units along the wall. The island goes in last.",
+        ],
+      },
+      {
+        h: "Room for a shower",
+        ps: [
+          "Downstairs, the question was how much space you could add. In the bathroom we kept the walls where they were. Take out the bath and there’s room for a walk-in shower and a wider vanity.",
+          "Open Before & after and drag the line across the room to see where the extra storage fits. The films and comparison use AI to illustrate the designs. The project gallery shows photographs of the team’s work.",
+        ],
+      },
+    ],
+  },
   "pete-fowler": {
     intro:
       "You might have met one of Pete Fowler’s characters on a record sleeve, on a toy shelf or halfway up a water tower. We made an unofficial fan site that takes you from his first landscapes to the world of Monsterism.",
