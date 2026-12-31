@@ -47,6 +47,15 @@ const prevIndex=(stops,value)=>stops.findLastIndex(n=>n<value-.001)
 const stageName=el('#stageName'),openingMark=el('#openingMark')
 let model,destination=-1,requestedSecond=null
 let fastStop=-1
+let run=0,byTap=false,scrubbing=false,lastAdvance=0,previousTick=0
+// A user tap may still be unable to start native inline playback. In
+// that case use the same MP4 decoder and seek path as manual scrolling.
+function useScrubbing(){
+ if(!byTap){stop();return}
+ film.pause()
+ scrubbing=true
+ previousTick=performance.now()
+}
 function updateFilmStage(s){
  // Hold briefly, then fade with the excavation. Seeking backwards restores the mark.
  const seconds=t*filmDuration
@@ -72,8 +81,10 @@ function advanceFilm(){
  if(reduced.matches){seek(i);return}
  if(destination>=0)stop()
  fastStop=i
+ byTap=true
  film.playbackRate=1.5
  if(!playing)toggle()
+ else if(film.paused&&!scrubbing){at=t;startFilm()}
 }
 // Coalesce scroll and reverse seeks while the decoder is catching up.
 function flushFilm(){
@@ -83,7 +94,7 @@ function flushFilm(){
  if(Math.abs(film.currentTime-target)>.009)film.currentTime=target
 }
 function showFilm(x){
- if(playing&&destination<0)return
+ if(playing&&destination<0&&!scrubbing)return
  requestedSecond=Math.min(filmDuration-.002,x*filmDuration)
  flushFilm()
 }
@@ -94,12 +105,14 @@ function draw(x){
  const s=stage()
  if(filmMode)updateFilmStage(s)
  else hint.textContent=t>.998?'Lights on':s===0?(reduced.matches?'Choose a stage':'Click or scroll to build'):t>.965?'Pendant lights':t>.523&&t<.603?'Turn into the kitchen':labels[s]
- const playLabel=playing?'Pause':t>=.999?'Replay':reduced.matches?'Next stage':t===0?(filmMode?'Play film':'Play build'):'Continue'
+ // Leave the control on Play until automatic playback actually starts.
+ const active=playing&&(!filmMode||byTap||destination>=0||film.currentTime>.02)
+ const playLabel=active?'Pause':t>=.999?'Replay':reduced.matches?'Next stage':t===0?(filmMode?'Play film':'Play build'):'Continue'
  if(play.textContent!==playLabel){
   play.textContent=playLabel
   if(filmMode)play.setAttribute('aria-label',playLabel)
  }
- play.classList.toggle('active',playing)
+ play.classList.toggle('active',active)
  if(filmMode)return
  time.value=Math.round(t*1000)
  chapters.forEach((b,i)=>b.setAttribute('aria-current',i===s))
@@ -111,23 +124,44 @@ function draw(x){
  prev.title=labels[prevIndex(targets,cursor)]||''
  next.title=labels[nextIndex(targets,cursor)]||''
 }
-function set(x){if(length())scrollTo(0,Math.round(x*length()));draw(x)}
+function set(x){
+ const span=length(),top=Math.round(x*span)
+ if(span&&Math.abs(scrollY-top)>.5)scrollTo(0,top)
+ draw(x)
+}
 function stop(){
  if(!playing)return
- if(filmMode){film.pause();resetRate()}
+ if(filmMode){run++;scrubbing=false;film.pause();resetRate()}
  playing=false;destination=-1;cancelAnimationFrame(frame);draw(t)
 }
 function tick(now){
- const x=filmMode?(film.ended?1:film.currentTime/filmDuration):at+(now-start)/35800
+ let x=at+(now-start)/35800
+ if(filmMode){
+  x=film.ended?1:film.currentTime/filmDuration
+  if(scrubbing){
+   const elapsed=Math.max(0,Math.min(80,now-previousTick))
+   x=t
+   if(elapsed>=32&&film.readyState>=1&&!film.seeking){
+    previousTick=now
+    x+=elapsed*(fastStop>=0?1.5:1)/(filmDuration*1000)
+   }
+  }else if(x>t+.00001)lastAdvance=now
+  else if(now-lastAdvance>1600&&film.readyState>=2){
+   useScrubbing()
+   if(!playing)return
+   x=t
+  }
+ }
  if(filmMode&&fastStop>=0&&x>=targets[fastStop]){
   const landing=targets[fastStop]
+  run++;scrubbing=false
   film.pause()
   resetRate()
   playing=false
   set(landing)
   return
  }
- if(x>=1){playing=false;set(1);return}
+ if(x>=1){run++;scrubbing=false;playing=false;set(1);return}
  set(x);frame=requestAnimationFrame(tick)
 }
 function seek(i){
@@ -149,15 +183,29 @@ function step(forward){
  const cursor=destination<0?t:targets[destination]
  seek((forward?nextIndex:prevIndex)(targets,cursor))
 }
-function toggle(){
+function startFilm(){
+ const id=++run
+ lastAdvance=performance.now()
+ scrubbing=false
+ requestedSecond=null
+ film.muted=true
+ film.playsInline=true
+ // Avoid restarting an outstanding seek on every play or stage tap.
+ const second=at*filmDuration
+ if(Math.abs(film.currentTime-second)>.035)film.currentTime=second
+ film.play().catch(()=>{
+  if(id===run&&playing&&destination<0&&!scrubbing)useScrubbing()
+ })
+}
+function toggle(automatic=false){
  if(playing){stop();return}
  if(reduced.matches){seek(t>=.999?(kitchenPreview?5:0):nextIndex(targets,t));return}
  at=t>=.999?(kitchenPreview ? targets[5] : 0):t
  playing=true
  if(filmMode){
-  requestedSecond=null
-  film.currentTime=at*filmDuration
-  film.play().catch(()=>{if(playing&&destination<0)stop()})
+  byTap=!automatic
+  startFilm()
+  draw(at)
  }
  start=performance.now();frame=requestAnimationFrame(tick)
 }
@@ -210,7 +258,10 @@ async function init(){
   if(name==='wheel'||name==='touchmove'||!e.target.closest?.('#play,#filmStep,.controls .steppers'))stop()
  },{passive:true})
  document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();cancelBath()}})
- play.onclick=toggle
+ play.onclick=()=>{
+  if(filmMode&&playing&&!byTap&&!play.classList.contains('active'))stop()
+  toggle()
+ }
  prev.onclick=()=>step(false)
  next.onclick=()=>step(true)
  select.onchange=()=>seek(select.selectedIndex)
@@ -221,12 +272,12 @@ async function init(){
  reduced.onchange=()=>{stop();if(filmMode)play.hidden=reduced.matches;resize()}
  if(filmMode&&!kitchenPreview&&!reduced.matches&&!location.hash&&scrollY===0&&!params.has('bathroom')){
   history.scrollRestoration='manual'
-  toggle()
+  toggle(true)
  }
  if(kitchenPreview&&!location.hash){
   history.scrollRestoration='manual'
   set(reduced.matches?1:targets[5])
-  if(!reduced.matches)toggle()
+  if(!reduced.matches)toggle(true)
  }
  document.body.dataset.ready='yes'
 }
