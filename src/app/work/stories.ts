@@ -34,6 +34,34 @@ export const STORIES: Record<string, Story> = {
       },
     ],
   },
+  portugieser: {
+    intro:
+      "What sits beneath the dial of a mechanical watch? In this independent study of the IWC Portugieser Chronograph, you can take it apart with a scroll.",
+    colour: "#102843",
+    sections: [
+      {
+        h: "The first turn",
+        ps: [
+          "Watch the crown as the Portugieser turns. It disappears behind the case, comes back on the other side and settles beside three o’clock.",
+          "We used front and back photographs to guide an AI-generated turn. The tricky bit was the last fraction of a second. The hands had to line up with the photograph before the first scroll carried you into the 3D model.",
+        ],
+      },
+      {
+        h: "Setting a ruby",
+        ps: [
+          "Halfway through, the camera follows a pair of tweezers down to a single ruby. Its job is to give a tiny pivot a smooth surface to turn against.",
+          "Scroll a little further and the tips open. Wind back slowly and you can see just how little room there is between the tool and the surrounding metal.",
+        ],
+      },
+      {
+        h: "Inside the case",
+        ps: [
+          "The component index lets you isolate a part and turn it over. Try the balance wheel, then return to the watch to see where it fits.",
+          "IWC lists 205 components in calibre 69355. We modelled those and another 55 exterior parts for this illustration. The layout and assembly sequence are our interpretation. We made this as a studio project, independently of IWC.",
+        ],
+      },
+    ],
+  },
   astro: {
     intro:
       "Pick the minute you were born. Somewhere in the world, the Sun was coming up. Elsewhere it was setting. Astro Ascendant lets you follow both lines around the world.",
